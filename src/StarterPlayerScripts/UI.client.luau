@@ -45,6 +45,7 @@ local StarterPackFrame: Frame = FramesGui:WaitForChild("StarterPackFrame")
 local CommanderPassFrame: Frame = FramesGui:WaitForChild("CommanderPassFrame")
 local BoostTreeFrame: Frame = FramesGui:WaitForChild("BoostTreeFrame")
 local RebirthWizardFrame: Frame = FramesGui:WaitForChild("RebirthWizardFrame")
+local PlotTasksFrame: Frame = FramesGui:WaitForChild("PlotTasksFrame")
 
 local IdleRewardsFrame: Frame = FramesGui:WaitForChild("IdleRewardsFrame")
 local IdleRewardsAmount: TextLabel = IdleRewardsFrame:WaitForChild("MainFrame"):WaitForChild("Amount")
@@ -55,8 +56,8 @@ local IdleRewardsClaimButton: TextButton = IdleRewardsFrame:WaitForChild("MainFr
 local NotificationFrame: Frame = FramesGui:WaitForChild("NotificationFrame")
 local TemplateNotification: TextLabel = NotificationFrame:WaitForChild("TemplateNotification")
 
-local PromptedFrames = {SoldierShopFrame, UpgradeTargetFrame, SellSoldiersFrame, UnlockSlotFrame, BoostTreeFrame, RebirthWizardFrame}
-local PromptedFrameDebounces = {SoldierShopFrame = false, UpgradeTargetFrame = false, SellSoldiersFrame = false, UnlockSlotFrame = false, BoostTreeFrame = false, RebirthWizardFrame = false}
+local PromptedFrames = {SoldierShopFrame, UpgradeTargetFrame, SellSoldiersFrame, UnlockSlotFrame, BoostTreeFrame, RebirthWizardFrame, PlotTasksFrame}
+local PromptedFrameDebounces = {SoldierShopFrame = false, UpgradeTargetFrame = false, SellSoldiersFrame = false, UnlockSlotFrame = false, BoostTreeFrame = false, RebirthWizardFrame = false, PlotTasksFrame = false}
 
 local HUDButtons = {SoldiersButton}
 local HUDButtonsPulse = {StoreContainer, SettingsButton, CreditsButton, CommanderPassHUD}
@@ -217,7 +218,10 @@ local function OpenFrame(Frame: Frame)
     end
 
     ActiveFrame = Frame
-    local OpenTween = TweenService:Create(Frame, OpenTweenInfo, {Size = UDim2.fromScale(1, 1)})
+    -- Frames that are full-screen wrappers tween to (1,1). Frames with an OriginSize attribute
+    -- (e.g. PlotTasksFrame which is an inner frame, not a wrapper) tween to their natural size.
+    local TargetSize = Frame:GetAttribute("OriginSize") or UDim2.fromScale(1, 1)
+    local OpenTween = TweenService:Create(Frame, OpenTweenInfo, {Size = TargetSize})
     Frame.Size = UDim2.fromScale(0,0)
     Frame.Visible = true
     OpenTween:Play()
@@ -590,6 +594,7 @@ local UI_NAME_TO_FRAME = {
     ["CommanderPass"]  = CommanderPassFrame,
     ["Boost"]          = BoostTreeFrame,
     ["Rebirth"]        = RebirthWizardFrame,
+    ["PlotTasks"]      = PlotTasksFrame,
 }
 
 -- When the local player's plot is assigned, wire PromptHidden on every ring
@@ -603,6 +608,7 @@ local RING_NAME_TO_UI = {
     ["CommanderPassRing"]  = "CommanderPass",
     ["BoostRing"]          = "Boost",
     ["RebirthRing"]        = "Rebirth",
+    ["PlotTasksRing"]      = "PlotTasks",
 }
 
 PlotAssignmentEvent.OnClientEvent:Connect(function(PlayerName: string, PlotName: string)
@@ -743,6 +749,7 @@ StarterPackFrame.Visible = false
 CommanderPassFrame.Visible = false
 BoostTreeFrame.Visible = false
 RebirthWizardFrame.Visible = false
+PlotTasksFrame.Visible = false
 HUD:WaitForChild("BoostsDisplay").Visible = false
 
 -- Animation stuff

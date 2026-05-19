@@ -165,6 +165,9 @@ function RebirthManager.PerformRebirth(Player: Player, PickedSoldierSlot: any, P
     -- 12) Clear timed boosts. Permanent boosts (Boosts.Permanent) are untouched.
     PlayerData.Boosts.Active = {}
 
+    -- 12a) Wipe task tier progress so tasks restart fresh after rebirth.
+    PlayerData.Tasks = {}
+
     -- 13) Apply the permanent boost via BoostManager (each boost type has one permanent slot
     --     and each type can only be picked once across rebirths, so simple assignment is safe).
     BoostManager.AddPermanentBoost(PlayerData, BoostConfig.Type, BoostConfig.Amount)

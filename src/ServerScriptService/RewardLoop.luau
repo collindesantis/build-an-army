@@ -42,6 +42,15 @@ local function GetBoostMgr()
     return BoostMgr
 end
 
+-- TaskManager resolved lazily for the same reason (TaskManager requires Data).
+local TaskMgr
+local function GetTaskMgr()
+    if not TaskMgr then
+        TaskMgr = require(script.Parent.TaskManager)
+    end
+    return TaskMgr
+end
+
 -- Returns the workspace plot folder for a given player, or nil if not assigned yet.
 local function GetPlotForPlayer(PlayerName: string)
     local PlotName = PlayerPlotNames[PlayerName]
@@ -116,6 +125,13 @@ local function AddReward(InfoTable: table)
         if Player then
             NotifyCollectPad(Player, LaneNum)
         end
+    end
+
+    -- Increment lifetime stat counters (DontSave; persisted on next full save or logout)
+    local StatPlayer = game:GetService("Players"):FindFirstChild(PlayerName)
+    if StatPlayer then
+        GetTaskMgr().AddStat(StatPlayer, "TargetsKilled", 1)
+        GetTaskMgr().AddStat(StatPlayer, "CreditsEarned", RewardAmount)
     end
 
     -- 3) Schedule respawn (TargetMultiplier speeds up respawn — higher multiplier = faster cycle)

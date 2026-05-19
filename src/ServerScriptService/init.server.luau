@@ -18,6 +18,7 @@ local BoostManager = require(ServerScriptService:WaitForChild("Server"):WaitForC
 local RebirthManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RebirthManager"))
 local TransactionManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TransactionManager"))
 local RateLimit = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RateLimit"))
+local TaskManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TaskManager"))
 
 -- // Variables
 local Plots = Workspace:WaitForChild("Plots")
@@ -221,12 +222,14 @@ local function PurchaseTarget(Player: Player)
 	-- 5) Deduct credits
 	PlayerData["leaderstats"]["Credits"] -= Price
 
-	-- 6) Add target to inventory
-	PlayerData["Inventory"]["TargetInventory"][NextTarget] = true
-	Data.Set(Player, PlayerData)
+    -- 6) Add target to inventory and increment lifetime upgrade counter
+    PlayerData["Inventory"]["TargetInventory"][NextTarget] = true
+    if not PlayerData.Stats then PlayerData.Stats = {} end
+    PlayerData.Stats.TargetsUpgraded = (PlayerData.Stats.TargetsUpgraded or 0) + 1
+    Data.Set(Player, PlayerData)
 
-	-- 7) Set the new target as active (this fires SetTargetEvent to all clients)
-	PlayerPlotManagers[Player.Name]:SetTarget(NextTarget)
+    -- 7) Set the new target as active (this fires SetTargetEvent to all clients)
+    PlayerPlotManagers[Player.Name]:SetTarget(NextTarget)
 
 	-- 8) Calculate the next-next target for client display update
 	local NextNextTarget = SETTINGS.TARGET_ORDER[CurrentIndex + 2]
@@ -268,6 +271,11 @@ local function PurchaseSoldier(Player: Player, Type: string)
     -- 4) Add soldier to player's inventory
     local SoldierID, SoldierData = CreateSoldier(Type)
     PlayerData["Inventory"]["SoldierInventory"][SoldierID] = SoldierData
+
+    -- Increment lifetime soldiers purchased counter
+    if not PlayerData.Stats then PlayerData.Stats = {} end
+    PlayerData.Stats.SoldiersPurchased = (PlayerData.Stats.SoldiersPurchased or 0) + 1
+
     Data.Set(Player, PlayerData)
 
     -- Trigger AutoEquip if enabled
@@ -327,6 +335,7 @@ local RING_TO_UI = {
     ["RebirthRing"]            = "Rebirth",
     ["CommanderPassRing"]      = "CommanderPass",
     ["StarterPackRing"]        = "StarterPack",
+    ["PlotTasksRing"]          = "PlotTasks",
 }
 
 -- Positions the UnlockLaneRing at the requested slot using the nearest SoldierSpawn offset.
@@ -675,6 +684,11 @@ local function UnlockSlot(Player: Player)
 
     PlayerData["leaderstats"]["Credits"] -= Price
     PlayerData.Plot.Unlocks["Slot" .. NextSlot] = true
+
+    -- Increment lifetime lanes unlocked counter
+    if not PlayerData.Stats then PlayerData.Stats = {} end
+    PlayerData.Stats.LanesUnlocked = (PlayerData.Stats.LanesUnlocked or 0) + 1
+
     Data.Set(Player, PlayerData)
 
     -- Show the newly unlocked collect pad and wire its touch handler
@@ -856,3 +870,23 @@ GetPlayerDataFunction.OnServerInvoke = function(Player: Player)
 	end
 	return Data.Get(Player)
 end
+
+-- Claims the next unclaimed tier for a Plot Task category.
+-- Client sends StatKey; server validates threshold + grants reward.
+local ClaimTaskEvent: RemoteEvent = EnsureRemoteEvent("ClaimTask")
+ClaimTaskEvent.OnServerEvent:Connect(function(Player: Player, StatKey: any)
+    -- 2 claims per 5s — claims are deliberate actions
+    if not RateLimit.Check(Player, "ClaimTask", 2, 5) then
+        ClaimTaskEvent:FireClient(Player, "RateLimit", nil)
+        return
+    end
+
+    -- Validate input type (reject non-string to avoid crashes)
+    if type(StatKey) ~= "string" then
+        ClaimTaskEvent:FireClient(Player, "Invalid", nil)
+        return
+    end
+
+    local Response, PlayerData = TaskManager.ClaimTask(Player, StatKey)
+    ClaimTaskEvent:FireClient(Player, Response, PlayerData)
+end)

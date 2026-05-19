@@ -38,8 +38,17 @@ SETTINGS.DEFAULT_DATA = {
     ["Stats"] = {
         ["PlayTimeSeconds"] = 0,
         -- Highest rebirth count reached (never decreases, even if rebirth count is reset)
-        ["HighestRebirth"] = 0
+        ["HighestRebirth"] = 0,
+        -- Lifetime counters used by Plot Tasks (never reset on rebirth)
+        ["TargetsKilled"] = 0,
+        ["CreditsEarned"] = 0,
+        ["SoldiersPurchased"] = 0,
+        ["TargetsUpgraded"] = 0,
+        ["LanesUnlocked"] = 0,
     },
+    -- Task tier progress: keyed by StatKey, value = number of tiers claimed so far.
+    -- Entry only created when first tier is claimed, so absence = 0 claimed.
+    ["Tasks"] = {},
     ["Offers"] = {
         ["StarterPackPurchased"] = false
     },
@@ -805,6 +814,102 @@ SETTINGS.SOUNDS = {
     Combat = {
         Hitmarker = "rbxassetid://1129547534"
     }
+}
+
+-- Ordered task category definitions. Each entry drives one card in the Plot Tasks UI.
+-- Milestones are cumulative lifetime thresholds; Reward is always in credits (cash).
+-- Colors match the design spec in IMPLEMENTATION_CONTEXT.md.
+SETTINGS.TASK_DATA = {
+    {
+        StatKey     = "TargetsKilled",
+        Description = "Defeat targets",
+        Background  = Color3.fromRGB(180, 220, 255),
+        ProgressBar = Color3.fromRGB(140, 185, 225),
+        Milestones  = {
+            { Threshold = 10,     Reward = 50      },
+            { Threshold = 50,     Reward = 250     },
+            { Threshold = 250,    Reward = 1000    },
+            { Threshold = 1000,   Reward = 5000    },
+            { Threshold = 5000,   Reward = 25000   },
+            { Threshold = 25000,  Reward = 100000  },
+            { Threshold = 100000, Reward = 500000  },
+            { Threshold = 500000, Reward = 2000000 },
+        }
+    },
+    {
+        StatKey     = "CreditsEarned",
+        Description = "Earn credits",
+        Background  = Color3.fromRGB(255, 245, 180),
+        ProgressBar = Color3.fromRGB(225, 210, 140),
+        Milestones  = {
+            { Threshold = 1000,       Reward = 50     },
+            { Threshold = 25000,      Reward = 250    },
+            { Threshold = 500000,     Reward = 1000   },
+            { Threshold = 10000000,   Reward = 5000   },
+            { Threshold = 250000000,  Reward = 25000  },
+            { Threshold = 5000000000, Reward = 100000 },
+        }
+    },
+    {
+        StatKey     = "SoldiersPurchased",
+        Description = "Purchase soldiers",
+        Background  = Color3.fromRGB(190, 255, 200),
+        ProgressBar = Color3.fromRGB(150, 210, 165),
+        Milestones  = {
+            { Threshold = 1,   Reward = 50    },
+            { Threshold = 5,   Reward = 250   },
+            { Threshold = 15,  Reward = 1000  },
+            { Threshold = 40,  Reward = 5000  },
+            { Threshold = 100, Reward = 25000 },
+        }
+    },
+    {
+        StatKey     = "TargetsUpgraded",
+        Description = "Upgrade targets",
+        Background  = Color3.fromRGB(255, 220, 190),
+        ProgressBar = Color3.fromRGB(220, 180, 150),
+        Milestones  = {
+            { Threshold = 1,  Reward = 100   },
+            { Threshold = 3,  Reward = 500   },
+            { Threshold = 6,  Reward = 2000  },
+            { Threshold = 10, Reward = 10000 },
+        }
+    },
+    {
+        StatKey     = "LanesUnlocked",
+        Description = "Unlock lanes",
+        Background  = Color3.fromRGB(220, 200, 255),
+        ProgressBar = Color3.fromRGB(180, 160, 220),
+        Milestones  = {
+            { Threshold = 1, Reward = 500   },
+            { Threshold = 2, Reward = 1000  },
+            { Threshold = 3, Reward = 5000  },
+            { Threshold = 4, Reward = 25000 },
+        }
+    },
+    {
+        StatKey     = "Rebirths",
+        Description = "Rebirth",
+        Background  = Color3.fromRGB(255, 190, 220),
+        ProgressBar = Color3.fromRGB(215, 150, 185),
+        Milestones  = {
+            { Threshold = 1, Reward = 10000 },
+            { Threshold = 2, Reward = 50000 },
+        }
+    },
+    {
+        StatKey     = "PlayTimeMinutes",
+        Description = "Play the game (minutes)",
+        Background  = Color3.fromRGB(230, 220, 255),
+        ProgressBar = Color3.fromRGB(190, 178, 220),
+        Milestones  = {
+            { Threshold = 5,   Reward = 50    },
+            { Threshold = 15,  Reward = 250   },
+            { Threshold = 45,  Reward = 1000  },
+            { Threshold = 120, Reward = 5000  },
+            { Threshold = 300, Reward = 25000 },
+        }
+    },
 }
 
 return SETTINGS
