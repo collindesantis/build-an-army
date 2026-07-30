@@ -912,4 +912,62 @@ SETTINGS.TASK_DATA = {
     },
 }
 
+-- Loot crate drop system (per-player supply drops). Server owns the spawn schedule,
+-- positions, and reward rolls; clients render only their own crates and claim by ticket Id.
+SETTINGS.LOOT_CRATES = {
+    ["Enabled"] = true,
+    -- Seconds after join before the first crate drops (teaches the mechanic early)
+    ["FirstSpawnDelay"] = 90,
+    -- Random seconds between drops after the first (4-8 minutes)
+    ["MinInterval"] = 240,
+    ["MaxInterval"] = 480,
+    -- Max unclaimed crates out per player; when a new crate drops at cap the oldest despawns
+    ["MaxActive"] = 3,
+    -- Drop distance range from the player (studs); server raycasts down for valid ground
+    ["MinDistance"] = 30,
+    ["MaxDistance"] = 80,
+    -- Fall visuals: drop height (studs) and descent time (seconds)
+    ["FallHeight"] = 70,
+    ["FallTime"] = 3.2,
+
+    -- Reward kind weights (relative). Server rolls once per crate.
+    ["RewardWeights"] = {
+        ["Credits"] = 60,
+        ["Boost"] = 35,
+        ["Soldier"] = 5,
+    },
+
+    -- Credits = active target's per-kill reward x random(Min, Max); CashMultiplier then applies
+    ["CreditRoll"] = { ["Min"] = 10, ["Max"] = 25 },
+
+    -- Light timed boosts only — free sources never reach 3x (store boosts stay strictly better)
+    ["BoostRolls"] = {
+        { ["BoostType"] = "CashMultiplier",     ["Amount"] = 1.25, ["Duration"] = 300, ["Weight"] = 25 },
+        { ["BoostType"] = "CashMultiplier",     ["Amount"] = 1.5,  ["Duration"] = 180, ["Weight"] = 15 },
+        { ["BoostType"] = "DamageMultiplier",   ["Amount"] = 1.25, ["Duration"] = 300, ["Weight"] = 20 },
+        { ["BoostType"] = "DamageMultiplier",   ["Amount"] = 1.5,  ["Duration"] = 180, ["Weight"] = 10 },
+        { ["BoostType"] = "FireRateMultiplier", ["Amount"] = 1.25, ["Duration"] = 300, ["Weight"] = 15 },
+        { ["BoostType"] = "FireRateMultiplier", ["Amount"] = 1.5,  ["Duration"] = 180, ["Weight"] = 10 },
+        { ["BoostType"] = "TargetMultiplier",   ["Amount"] = 1.33, ["Duration"] = 180, ["Weight"] = 5  },
+    },
+
+    -- Rare soldier drops (relative weights within the soldier roll)
+    ["SoldierRolls"] = {
+        { ["SoldierType"] = "Pirate",   ["Weight"] = 40   },
+        { ["SoldierType"] = "Bandit",   ["Weight"] = 30   },
+        { ["SoldierType"] = "Raider",   ["Weight"] = 20   },
+        { ["SoldierType"] = "Vector",   ["Weight"] = 8    },
+        { ["SoldierType"] = "One Shot", ["Weight"] = 1.5  },
+        { ["SoldierType"] = "Akimbo",   ["Weight"] = 0.5  },
+    },
+
+    -- Reel display metadata for boost tiles (icons match the boost tree / HUD cards)
+    ["BoostDisplay"] = {
+        ["CashMultiplier"]     = { ["Icon"] = "rbxassetid://74950070306966",  ["Color"] = Color3.fromRGB(255, 217, 66), ["Label"] = "CASH" },
+        ["DamageMultiplier"]   = { ["Icon"] = "rbxassetid://107438473232059", ["Color"] = Color3.fromRGB(255, 60, 60),  ["Label"] = "DAMAGE" },
+        ["FireRateMultiplier"] = { ["Icon"] = "rbxassetid://111102292815002", ["Color"] = Color3.fromRGB(85, 255, 0),   ["Label"] = "FIRE RATE" },
+        ["TargetMultiplier"]   = { ["Icon"] = "rbxassetid://129729627146129", ["Color"] = Color3.fromRGB(62, 245, 255), ["Label"] = "TARGET" },
+    },
+}
+
 return SETTINGS

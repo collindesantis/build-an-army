@@ -19,6 +19,7 @@ local RebirthManager = require(ServerScriptService:WaitForChild("Server"):WaitFo
 local TransactionManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TransactionManager"))
 local RateLimit = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RateLimit"))
 local TaskManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TaskManager"))
+local CrateManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("CrateManager"))
 
 -- // Variables
 local Plots = Workspace:WaitForChild("Plots")
@@ -477,6 +478,9 @@ local function OnPlayerAdded(Player: Player)
     -- 1b) Purge expired boosts, initialize multiplier cache, start boost tree timers
     BoostManager.SetupPlayer(Player, PlayerData)
 
+    -- 1b-ii) Arm the player's supply crate drop schedule
+    CrateManager.SetupPlayer(Player)
+
     -- 1c) Init player in the rewardloop
     RewardLoop.SetupPlayer(Player, PlayerData)
 
@@ -541,6 +545,9 @@ local function OnPlayerRemoving(Player: Player)
 
     -- 0a) Clear boost manager in-memory state (cache, timers)
     BoostManager.CleanupPlayer(Player.Name)
+
+    -- 0a-ii) Clear supply crate state
+    CrateManager.CleanupPlayer(Player.Name)
 
     -- 0b) Persist playtime for this session before saving/removing data
     local PlayerData = Data.Get(Player)
@@ -710,6 +717,7 @@ end
 -- // Events & Calling
 RewardLoop.Init()
 TransactionManager.Initialize()
+CrateManager.Init()
 Players.PlayerAdded:Connect(OnPlayerAdded)
 Players.PlayerRemoving:Connect(OnPlayerRemoving)
 
