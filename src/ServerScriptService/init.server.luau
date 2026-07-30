@@ -427,7 +427,14 @@ local function SetPlotPromptsEnabled(PlotFolder: Instance, Enabled: boolean)
         local GuiParts = Ring:FindFirstChild("GuiParts")
         if GuiParts then
             local Prompt = GuiParts:FindFirstChildOfClass("ProximityPrompt")
-            if Prompt then Prompt.Enabled = Enabled end
+            -- Only rings in RING_TO_UI get a Triggered handler in SetupRings, so enabling any
+            -- other ring hands the player a live prompt that does nothing. Every plot carries
+            -- UnlockCommanderLaneRing and UnlockRebirthLaneRing, which are unmapped on purpose
+            -- and ship dormant (invisible RingPart, disabled BillboardGuis) — but this function
+            -- used to re-enable their prompts when a plot was freed, so the next occupant of a
+            -- recycled plot got a bare floating "Unlock" prompt in mid-air with no ring, no
+            -- label, and no effect. Force those off instead of enabling them.
+            if Prompt then Prompt.Enabled = Enabled and RING_TO_UI[Ring.Name] ~= nil end
         end
     end
 end

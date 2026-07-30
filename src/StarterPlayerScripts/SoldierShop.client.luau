@@ -283,8 +283,10 @@ local function InitializeStandardShop()
         local UtilityFrame = SoldierFrame:WaitForChild("UtilityFrame")
         local CreditsButton: TextButton = UtilityFrame:WaitForChild("Credits")
         local RobuxButton: TextButton = UtilityFrame:WaitForChild("Robux")
+        -- Gift is unimplemented; hide it rather than ship a button that does nothing
         local GiftButton: TextButton = UtilityFrame:WaitForChild("Gift")
-        local UtilityButtons = {CreditsButton, RobuxButton, GiftButton}
+        GiftButton.Visible = false
+        local UtilityButtons = {CreditsButton, RobuxButton}
         CreditsButton.TextLabel.Text = "$" .. Data["Price"]
         RobuxButton.TextLabel.Text = "R$" .. Data["RobuxPrice"]
         local ViewTile = MainFrame:WaitForChild("ViewTile")
@@ -329,14 +331,8 @@ local function InitializeStandardShop()
 			MarketplaceService:PromptProductPurchase(Players.LocalPlayer, ProductId)
 		end)
 
-		GiftButton.MouseButton1Click:Connect(function()
-			SOUND_MANAGER:PlayClick()
-			-- TODO: Implement Gift logic
-		end)
-
         table.insert(Buttons, CreditsButton)
         table.insert(Buttons, RobuxButton)
-        table.insert(Buttons, GiftButton)
     end
 
     TemplateFrame:Destroy()

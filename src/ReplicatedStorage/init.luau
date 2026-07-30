@@ -28,7 +28,7 @@ SETTINGS.DEFAULT_DATA = {
         ["TargetInventory"] = {["Target1"] = true},
     },
     ["Settings"] = {
-        ["AutoEquip"] = false,
+        ["AutoEquip"] = true,
         ["PotatoMode"] = false
     },
     ["Transactions"] = {
@@ -210,7 +210,7 @@ SETTINGS.SOLDIER_DATA = {
 
     ["Dualie"] = {
         ["Tier"] = 1,
-        ["Model"] = PLACEHOLDER_MODEL,
+        ["Model"] = "Dualie",
         ["Price"] = 1100,
         ["RobuxPrice"] = 13,
         ["RobuxProductId"] = 3571890933,
@@ -220,7 +220,9 @@ SETTINGS.SOLDIER_DATA = {
         ["ShopColor"] = T1_SHOP_COLOR,
         ["ShopGradient1"] = T1_GRADIENT_1,
         ["ShopGradient2"] = T1_GRADIENT_2,
-        ["Weapon"] = "M4", -- TODO: replace with DualM4 when Dualie model exists
+        -- WeaponType "Dual" fires from Fire1/Fire2, which only DualM4 has. Leaving this as
+        -- "M4" made every Dualie shot hang on WaitForChild("Fire1") in PlotVisualizer.
+        ["Weapon"] = "DualM4",
         ["SellValue"] = 550,
         ["Special"] = false,
         ["Description"] = "Fast dual fire",

@@ -105,6 +105,32 @@ before clients finish loading (it does — Init runs at server startup).
   in DEFAULT_DATA.Stats (AddStat lazily creates the key; harmless, but invisible to players).
 - `CrateManager.ForceSpawn` is an open testing hook (server-side only, no remote to it).
 
+## Launch findings — reported, NOT fixed (2026-07-30)
+
+Found while doing the file-only launch-blocker pass. Each needs a decision that wasn't mine
+to make, so nothing here was touched.
+
+- **Akimbo and Shadow Ops have the same broken fire path Dualie had.** Both are
+  `WeaponType = "Dual"` with `Weapon = "M4"`. The Dual branch in `PlotVisualizer` fires from
+  `"Fire" .. FirePointIndex` (RewardLoop alternates it 1/2), but M4 only has `Fire` — so every
+  shot hangs forever on `WaitForChild("Fire1")`. Akimbo is live-reachable: it's in `SHOP_ORDER`
+  (cash-purchasable) and is a `LOOT_CRATES.SoldierRolls` drop. Shadow Ops is Robux-only.
+  The Dualie fix doesn't transfer: `EquipWeapon` also needs `Animations[Weapon .. "Idle"]` on the
+  soldier model, and Grunt has only `M4Idle`. So either point both at `Model = "Dualie"` +
+  `Weapon = "DualM4"` (they render as Dualie clones, which at least matches "dual wielder"), or
+  drop their `WeaponType` to `"Automatic"` (changes firing behaviour). Design call.
+- **`WEAPON_DATA["DualM4"]` C0/C1 are byte-identical to `M4`'s.** The grip offsets were
+  copy-pasted, never tuned for the two-gun model. Now that Dualie actually equips DualM4, this
+  wants a visual check in Studio — it may float or clip.
+- **`Model` is baked into inventory records at purchase time** (`ResolveSoldierModel` in
+  `init.server.luau`, and `GrantSoldier` in `CrateManager`). Changing `SOLDIER_DATA.Dualie.Model`
+  only affects newly bought/granted Dualies; ones already in a saved inventory keep
+  `Model = "Grunt"`. Pre-launch this is only the team's test saves.
+- **`CommanderPassRing` and `StarterPackRing` prompts are saved `Enabled = false`.** Both rings
+  ARE mapped in `RING_TO_UI`, so those two monetization UIs are unreachable on a fresh plot but
+  become reachable once a plot is recycled (`SetPlotPromptsEnabled(FreedPlot, true)`). That
+  inconsistency predates this pass and is left alone — it sits next to the premium/VIP work.
+
 ## TransactionManager — quick usage guide
 
 Built 2026-04-04 for handling Robux dev products + gamepasses.

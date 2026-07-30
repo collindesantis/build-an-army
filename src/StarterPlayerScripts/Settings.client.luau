@@ -40,6 +40,19 @@ local PotatoModeFolder = SettingsFrame:WaitForChild("PotatoMode")
 local PMButton = PotatoModeFolder:WaitForChild("Button")
 local PMLabel = PotatoModeFolder:WaitForChild("TextLabel")
 
+-- The place file carries a BackgroundMusic row, but nothing implements it: there is no
+-- handler here, no "BackgroundMusic" key in DEFAULT_DATA.Settings, and no Sound instances
+-- anywhere in the game. Hide the row so it isn't a toggle that does nothing. It is the last
+-- row in the frame, so hiding it leaves no gap. Remove this block when music actually ships.
+local MusicFolder = SettingsFrame:FindFirstChild("BackgroundMusic")
+if MusicFolder then
+    for _, Child in ipairs(MusicFolder:GetChildren()) do
+        if Child:IsA("GuiObject") then
+            Child.Visible = false
+        end
+    end
+end
+
 local Buttons = {CloseButton, AEButton, PMButton}
 local Items = {
     ["AutoEquip"] = {["Folder"] = AutoEquipFolder, ["Button"] = AEButton, ["Label"] = AELabel},
