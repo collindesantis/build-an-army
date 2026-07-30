@@ -72,21 +72,34 @@ Two findings from that knowledge base constrain work in this repo specifically:
 
 ## Filesystem reality — read this before you try to write
 
-- `/git` is a **read-only** mount (btrfs `ro`). Every repo under it, including this one, is
-  readable and not writable. Writes fail with `EROFS`.
-- A writable clone exists at `/workspace/build-an-army`, same commit and same origin. If you must
-  produce file changes from inside a container, write them there and commit; the human moves them
-  across.
+Whether you can write to this repo depends on **where the agent was launched**, not on any
+fixed path. The rule:
+
+- **Launched from `~/Git/build-an-army`:** this repo IS `/workspace`, and it is writable.
+  Work here and commit directly.
+- **Launched from `~/Git/pi-setup-repo`:** this repo is a **read-only** mount at
+  `/git/build-an-army` (btrfs `ro`). Writes fail with `EROFS`.
+- **Launched from `~/Git` itself:** there is no writable mount of this repo at all.
+
+Do not trust any hardcoded path — including the list above. Run
+`git rev-parse --show-toplevel` and actually test a write before planning around either.
+
 - **If you cannot write, say so immediately and ask.** Do not silently reroute your work into
   Studio-only changes that end up with no source control. That has already happened once.
+- **Escape hatch — `AGENT_GIT_RW=1`.** Launched with this set, the whole `/git` mount is
+  writable, for the rare case an agent legitimately needs to write across repos. Ask for it;
+  do not assume it is set.
 
 ---
 
 ## Roblox Studio access
 
-Studio is driven over MCP. The tool namespace is `Roblox_Studio` — an upgrade to per-instance
-namespaces (`Roblox_Studio_A` / `Roblox_Studio_B`, for two simultaneous Studio instances) is in
-progress, so check `mcp.json` for what actually exists before assuming.
+Studio is driven over MCP. For this game the tool namespace is **`Roblox_Studio_A`** —
+Studio instance A, "Build an Army!", plugin port 44755. **`Roblox_Studio_B` is a different
+game entirely** (a second Studio instance on port 44756) — never touch it from this repo.
+The legacy `Roblox_Studio` namespace still routes to instance A, but use the explicit
+`Roblox_Studio_A`. Full architecture and troubleshooting:
+`/git/pi-setup-repo/STUDIO-MCP-HANDOFF.md`.
 
 Available through it: read and write script sources, run code, insert models, start/stop play
 mode, read console output, take screenshots.
@@ -99,8 +112,12 @@ Constraints that will bite you:
   in the place file until someone syncs it to `src/` and commits. Always state clearly what you
   changed in Studio and what still needs pulling into the repo.
 - **Ask before interrupting a running Studio session** — another agent or a human may be using it.
-- Screenshots capture whichever Studio window is focused. With more than one instance open,
-  confirm you are looking at the right game before believing what you see.
+- **`game.Name` lies about identity** — reopened cloud places get sequential names ("Place1",
+  "Place2"...) regardless of the titlebar. Confirm the DataModel with `game.PlaceId`
+  (Build an Army = 92977154862298) before trusting any answer.
+- Screenshots capture a screen region, not a window — with two Studios open you can get the
+  wrong game or whatever happens to be on that workspace. Check the `x-window-visible`
+  response header before believing a frame.
 
 ---
 
