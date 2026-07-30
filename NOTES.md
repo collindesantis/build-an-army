@@ -162,8 +162,9 @@ before clients finish loading (it does — Init runs at server startup).
 
 ### Known rough edges (reported, deliberately not fixed)
 
-- **Session-breaking, worth fixing:** the "server never answered" path in
-  `LootCrates.client.luau` (the `State.Reward == nil` branch of `StartSpin`) calls
+- **FIXED 2026-07-30 (`SpinThread = nil` before `CloseCrateFrame()`).** Was session-breaking:
+  the "server never answered" path in
+  `LootCrates.client.luau` (the `State.Reward == nil` branch of `StartSpin`) called
   `CloseCrateFrame()` from inside the spin thread itself, and `CloseCrateFrame` runs
   `task.cancel(SpinThread)` on that same running thread. Self-cancel throws, so the prompt
   re-arm and the "Crate didn't respond" notify never run, and `SpinState` is never cleared —
@@ -177,9 +178,11 @@ before clients finish loading (it does — Init runs at server startup).
   every victim silently stops opening crates for the rest of the session. That pushes them into
   `opened_0` / low-open buckets and biases the "did crates change the session" comparison
   DOWNWARD. Fix this before reading the crate experiment as a verdict on the feature.
-- `LOOT_CRATES.Enabled` is only honored server-side. With it false, `Init()` never creates the
-  remotes and the client blocks forever on `WaitForChild("CrateSpawn")` (infinite-yield warning).
-  Harmless but the kill switch is half-wired — the client never checks `Enabled`.
+- **FIXED 2026-07-30.** `LOOT_CRATES.Enabled` was only honored server-side. With it false,
+  `Init()` never creates the
+  remotes and the client blocked forever on `WaitForChild("CrateSpawn")` (infinite-yield warning).
+  The client now checks `Config.Enabled` (and `Config` itself) and returns before it touches
+  `ReplicatedStorage.Remotes`, so the kill switch is fully wired from one flag.
 - `Dim` backdrop button is inert (no click-to-close).
 - `Collect` button has a duplicate UIStroke.
 - Client declares `GetPlayerDataFunction` but never calls it (dead variable).
@@ -215,6 +218,39 @@ to make, so nothing here was touched.
   ARE mapped in `RING_TO_UI`, so those two monetization UIs are unreachable on a fresh plot but
   become reachable once a plot is recycled (`SetPlotPromptsEnabled(FreedPlot, true)`). That
   inconsistency predates this pass and is left alone — it sits next to the premium/VIP work.
+
+## Four-fix pass — 2026-07-30 (2 landed, 2 BLOCKED)
+
+Assigned four fixes. The two file-side ones are done and committed. **The two Studio-side ones
+could not be done — the Studio MCP bridge is not answering.** They are still open.
+
+### Tooling state found at the start of this pass (both premises were wrong)
+
+- **Rojo was NOT serving this repo.** The task was handed over as "Rojo is serving into Studio A
+  on port 34873, so `src/` edits reach the live place automatically." Port 34873 was
+  connection-refused, there were **no listening sockets at all** in the container, no `rojo`
+  process, and **no `rojo` binary on `PATH`** — so this was not a crashed daemon that could be
+  restarted from here. Consequence: **the two client fixes below exist only in `src/` and are
+  NOT in the place file.** Someone must start Rojo and sync, or hand-apply them in Studio,
+  before either fix is live. Verify with `curl localhost:<port>/api/rojo` before believing any
+  future "sync is live" claim.
+- **`Roblox_Studio_A` MCP is down.** `get_studio_mode`, `run_code`, and `search_tree` all timed
+  out (4 calls, 3 tools). Since every tool rides the same plugin queue, this reads as Studio not
+  running or the plugin not polling 44755 rather than a busy queue. Bring-up steps are in
+  `/git/pi-setup-repo/STUDIO-MCP-HANDOFF.md`.
+- **`LAUNCH-PLAN.md` does not exist** anywhere in the repo, though `AGENTS.md` lists it first in
+  Required References as "read before touching anything" and cites it for the cut line,
+  monetization spec, and risk register. Same class of stale pointer as the `STUDIO.md` note.
+
+### Still open — needs Studio, blocked on the bridge
+
+- **`Players.MaxPlayers` is 50 against 6 plots.** Player 7 onward gets kicked "Server full."
+  Should be **6**. This is place configuration, not a Rojo-managed property, so it cannot be
+  fixed from `src/` — do it in Studio A Game Settings. Under paid week-one ad traffic this
+  kicks exactly the players the ads bought.
+- **`ServerScriptService.Script` (the MAKER dump script) still ships.** Studio-side only, not in
+  the repo. Runs every server start, attempts an HTTP POST to `localhost:3001`, and dumps ~380
+  lines to the console. Dev tool — must be deleted before launch.
 
 ## TransactionManager — quick usage guide
 

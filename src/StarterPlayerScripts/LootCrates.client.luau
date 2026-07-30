@@ -18,6 +18,12 @@ local LocalPlayer = Players.LocalPlayer
 local LocalGui = LocalPlayer:WaitForChild("PlayerGui")
 local Config = SETTINGS.LOOT_CRATES
 
+-- Kill switch, mirrored from the server: with crates off the server never creates the crate
+-- remotes, so every WaitForChild below would yield forever. Bail before we ask for them.
+if not Config or not Config.Enabled then
+    return
+end
+
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CrateSpawnEvent: RemoteEvent = Remotes:WaitForChild("CrateSpawn")
 local CrateDespawnEvent: RemoteEvent = Remotes:WaitForChild("CrateDespawn")
@@ -352,6 +358,9 @@ local function StartSpin(State)
         if State.Reward == nil then
             -- Server never answered; close up and re-arm the crate so the player can retry
             local Prompt = State.Prompt
+            -- Drop the handle first: CloseCrateFrame cancels SpinThread, and we ARE SpinThread.
+            -- Self-cancelling throws, which would strand SpinState and jam every later crate.
+            SpinThread = nil
             CloseCrateFrame()
             if Prompt and Prompt.Parent then
                 Prompt.Enabled = true
