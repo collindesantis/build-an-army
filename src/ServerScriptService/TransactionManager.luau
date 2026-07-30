@@ -52,6 +52,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 -- // Modules
 local Data = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Data"))
+local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
 
 -- // Remotes
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -151,6 +152,8 @@ end
 local function GrantDevProduct(Player: Player, Entry: table, PurchaseId: string): boolean
     local PlayerData = Data.Get(Player)
     if not PlayerData then
+        -- Guardrail: receipt arrived before this player's data finished loading. Roblox retries.
+        Analytics.LogGuardrail("receipt_retry", "no_data", Player, Entry.Name)
         return false
     end
 
@@ -165,6 +168,7 @@ local function GrantDevProduct(Player: Player, Entry: table, PurchaseId: string)
         if not ResaveSuccess then
             warn("[TransactionManager] Re-save failed for receipt " .. tostring(PurchaseId)
                 .. " (will retry): " .. tostring(ResaveErr))
+            Analytics.LogGuardrail("receipt_retry", "resave_fail", Player, Entry.Name)
             return false
         end
         return true
@@ -174,6 +178,7 @@ local function GrantDevProduct(Player: Player, Entry: table, PurchaseId: string)
     local Success, Err = pcall(Entry.OnGrant, Player, PlayerData)
     if not Success then
         warn("[TransactionManager] OnGrant for '" .. Entry.Name .. "' errored: " .. tostring(Err))
+        Analytics.LogGuardrail("receipt_retry", "ongrant_error", Player, Entry.Name)
         return false
     end
 
@@ -185,6 +190,7 @@ local function GrantDevProduct(Player: Player, Entry: table, PurchaseId: string)
     if not SaveSuccess then
         warn("[TransactionManager] Save failed for receipt " .. tostring(PurchaseId)
             .. " (will retry): " .. tostring(SaveErr))
+        Analytics.LogGuardrail("receipt_retry", "save_fail", Player, Entry.Name)
         return false
     end
 
@@ -211,6 +217,7 @@ local function ApplyGamepassGrant(Player: Player, Entry: table): boolean
         if not ResaveSuccess then
             warn("[TransactionManager] Gamepass re-save failed for '" .. Entry.Name
                 .. "': " .. tostring(ResaveErr))
+            Analytics.LogGuardrail("receipt_retry", "pass_resave_fail", Player, Entry.Name)
             return false
         end
         return true
@@ -219,6 +226,7 @@ local function ApplyGamepassGrant(Player: Player, Entry: table): boolean
     local Success, Err = pcall(Entry.OnGrant, Player, PlayerData)
     if not Success then
         warn("[TransactionManager] Gamepass OnGrant for '" .. Entry.Name .. "' errored: " .. tostring(Err))
+        Analytics.LogGuardrail("receipt_retry", "pass_ongrant_error", Player, Entry.Name)
         return false
     end
 
@@ -228,6 +236,7 @@ local function ApplyGamepassGrant(Player: Player, Entry: table): boolean
     if not SaveSuccess then
         warn("[TransactionManager] Gamepass save failed for '" .. Entry.Name
             .. "': " .. tostring(SaveErr))
+        Analytics.LogGuardrail("receipt_retry", "pass_save_fail", Player, Entry.Name)
         return false
     end
 
@@ -276,6 +285,8 @@ local function ProcessReceipt(ReceiptInfo)
     -- Resolve player; if they've left, Roblox retries when they next join
     local Player = Players:GetPlayerByUserId(ReceiptInfo.PlayerId)
     if not Player then
+        -- Guardrail with no player to attribute to; LogGuardrail warns rather than dropping it silently.
+        Analytics.LogGuardrail("receipt_retry", "player_gone", nil, nil)
         return Enum.ProductPurchaseDecision.NotProcessedYet
     end
 
@@ -283,11 +294,19 @@ local function ProcessReceipt(ReceiptInfo)
     local Entry = ProductsById[ReceiptInfo.ProductId]
     if not Entry or Entry.Type ~= "DevProduct" then
         warn("[TransactionManager] Unregistered or wrong-type product ID received: " .. tostring(ReceiptInfo.ProductId))
+        -- Guardrail: real money took, nothing granted, retrying forever. Must never be nonzero.
+        Analytics.LogGuardrail("receipt_retry", "unregistered_product", Player, tostring(ReceiptInfo.ProductId))
+        Analytics.LogPurchase(Player, "unregistered", ReceiptInfo.ProductId, false)
         return Enum.ProductPurchaseDecision.NotProcessedYet
     end
 
     -- Grant, returning NotProcessedYet on any failure so Roblox retries
     local Granted = GrantDevProduct(Player, Entry, ReceiptInfo.PurchaseId)
+
+    -- purchase_result: logged for BOTH outcomes. Native purchase analytics only ever sees the
+    -- successes, so the failure rate per SKU is only visible here.
+    Analytics.LogPurchase(Player, Entry.Name, Entry.Id, Granted)
+
     if not Granted then
         return Enum.ProductPurchaseDecision.NotProcessedYet
     end
@@ -302,6 +321,8 @@ local function OnGamepassPurchaseFinished(Player: Player, GamepassId: number, Wa
     local Entry = ProductsById[GamepassId]
     if not Entry or Entry.Type ~= "Gamepass" then
         warn("[TransactionManager] Unregistered gamepass ID purchased: " .. tostring(GamepassId))
+        Analytics.LogGuardrail("receipt_retry", "unregistered_gamepass", Player, tostring(GamepassId))
+        Analytics.LogPurchase(Player, "unregistered", GamepassId, false)
         return
     end
 
@@ -311,7 +332,10 @@ local function OnGamepassPurchaseFinished(Player: Player, GamepassId: number, Wa
     end
     OwnershipCache[Player.Name][GamepassId] = true
 
-    ApplyGamepassGrant(Player, Entry)
+    -- Only a LIVE purchase logs purchase_result. ApplyGamepassGrant is also called from
+    -- OnPlayerAdded for already-owned passes, which is a grant, not a sale.
+    local Applied = ApplyGamepassGrant(Player, Entry)
+    Analytics.LogPurchase(Player, Entry.Name, Entry.Id, Applied)
 end
 
 -- // Public functions

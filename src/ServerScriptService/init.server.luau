@@ -20,6 +20,7 @@ local TransactionManager = require(ServerScriptService:WaitForChild("Server"):Wa
 local RateLimit = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RateLimit"))
 local TaskManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TaskManager"))
 local CrateManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("CrateManager"))
+local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
 
 -- // Variables
 local Plots = Workspace:WaitForChild("Plots")
@@ -222,6 +223,7 @@ local function PurchaseTarget(Player: Player)
 
 	-- 5) Deduct credits
 	PlayerData["leaderstats"]["Credits"] -= Price
+	Analytics.RecordSpend(Player, Price)
 
     -- 6) Add target to inventory and increment lifetime upgrade counter
     PlayerData["Inventory"]["TargetInventory"][NextTarget] = true
@@ -262,6 +264,7 @@ local function PurchaseSoldier(Player: Player, Type: string)
 
     -- 3) Subtract player funds & stock
     PlayerData["leaderstats"]["Credits"] -= SETTINGS["SOLDIER_DATA"][Type]["Price"]
+    Analytics.RecordSpend(Player, SETTINGS["SOLDIER_DATA"][Type]["Price"])
 
     if not RecentPurchases[Player.Name][Type] then
         RecentPurchases[Player.Name][Type] = 1
@@ -278,6 +281,10 @@ local function PurchaseSoldier(Player: Player, Type: string)
     PlayerData.Stats.SoldiersPurchased = (PlayerData.Stats.SoldiersPurchased or 0) + 1
 
     Data.Set(Player, PlayerData)
+
+    -- FTUE step 1. Cash purchases only — a first soldier that arrives via Robux or a crate
+    -- drop is not the free-path milestone this funnel measures.
+    Analytics.LogFtueStep(Player, "first_soldier")
 
     -- Trigger AutoEquip if enabled
     AutoEquip(Player)
@@ -473,6 +480,10 @@ local function OnPlayerAdded(Player: Player)
     end
 
     SessionStartTimes[Player.Name] = os.time()
+
+    -- 1-i) Open the analytics session before anything else can generate an event
+    Analytics.SetupPlayer(Player, PlayerData, NewPlayer)
+
     print(Player.Name .. " has joined. Their data:")
     print(PlayerData)
 
@@ -566,6 +577,9 @@ local function OnPlayerRemoving(Player: Player)
         PlayerData.Stats.PlayTimeSeconds = (PlayerData.Stats.PlayTimeSeconds or 0) + math.max(0, os.time() - SessionStart)
         Data.Set(Player, PlayerData, true)
     end
+
+    -- 0c) Emit session_end while PlayerData is still in memory (Data.Remove clears it)
+    Analytics.EndSession(Player)
 
     -- 1) Remove player's data (save & write logoff details too)
     Data.Remove(Player)
@@ -697,6 +711,7 @@ local function UnlockSlot(Player: Player)
     end
 
     PlayerData["leaderstats"]["Credits"] -= Price
+    Analytics.RecordSpend(Player, Price)
     PlayerData.Plot.Unlocks["Slot" .. NextSlot] = true
 
     -- Increment lifetime lanes unlocked counter
@@ -704,6 +719,12 @@ local function UnlockSlot(Player: Player)
     PlayerData.Stats.LanesUnlocked = (PlayerData.Stats.LanesUnlocked or 0) + 1
 
     Data.Set(Player, PlayerData)
+
+    -- FTUE step 4. Lane 4 is the first lane a player has to pay for, so it is the
+    -- "did they reach the end of Act 1" marker the pacing check reads.
+    if NextSlot == 4 then
+        Analytics.LogFtueStep(Player, "lane4_unlock")
+    end
 
     -- Show the newly unlocked collect pad and wire its touch handler
     PlayerPlotManagers[Player.Name]:OnLaneUnlocked(NextSlot)
@@ -725,6 +746,9 @@ end
 RewardLoop.Init()
 TransactionManager.Initialize()
 CrateManager.Init()
+-- Analytics last: Init taps every RemoteEvent that exists, so every other module must have
+-- created its remotes first.
+Analytics.Init()
 Players.PlayerAdded:Connect(OnPlayerAdded)
 Players.PlayerRemoving:Connect(OnPlayerRemoving)
 
@@ -748,6 +772,9 @@ PurchaseSoldierFunction.OnServerInvoke = function(Player: Player, Type: string)
     if not RateLimit.Check(Player, "PurchaseSoldier", 3, 5) then
         return "RateLimit"
     end
+    -- Activity proxy: RemoteFunctions can't be tapped generically, so intent-bearing ones
+    -- mark here. The read-only three (GetStock/GetPlayerData/GetPlotName) deliberately don't.
+    Analytics.MarkActive(Player)
     local Arg1, Arg2 = PurchaseSoldier(Player, Type)
 
     return Arg1, Arg2
@@ -758,6 +785,7 @@ ActivateSoldierFunction.OnServerInvoke = function(Player: Player, SoldierID: str
     if not RateLimit.Check(Player, "ActivateSoldier", 8, 5) then
         return false, nil
     end
+    Analytics.MarkActive(Player)
     local Arg1, Arg2 = PlayerPlotManagers[Player.Name]:Activate(SoldierID)
 
     return Arg1, Arg2
@@ -768,6 +796,7 @@ DeactivateSoldierFunction.OnServerInvoke = function(Player: Player, SoldierID: s
     if not RateLimit.Check(Player, "DeactivateSoldier", 8, 5) then
         return false, nil
     end
+    Analytics.MarkActive(Player)
     local Arg1, Arg2 = PlayerPlotManagers[Player.Name]:Deactivate(SoldierID)
 
     return Arg1, Arg2
@@ -778,6 +807,7 @@ UpdateSettingFunction.OnServerInvoke = function(Player: Player, Item: string)
     if not RateLimit.Check(Player, "UpdateSetting", 5, 5) then
         return false, nil, "RateLimit"
     end
+    Analytics.MarkActive(Player)
 	local Arg1, Arg2, Arg3, Arg4 = UpdateSetting(Player, Item)
 
 	return Arg1, Arg2, Arg3, Arg4
@@ -846,6 +876,16 @@ PerformRebirthEvent.OnServerEvent:Connect(function(Player: Player, PickedSoldier
     local Success, Reason = RebirthManager.PerformRebirth(Player, PickedSoldierSlot, PickedBoostFrame, PlotManager)
 
     if Success then
+        -- FTUE steps 5 and 6. Read the committed count rather than assuming, so a future
+        -- MaxRebirths bump can't silently mislabel the step.
+        local PlayerData = Data.Get(Player)
+        local Rebirths = PlayerData and PlayerData.Rebirths or 0
+        if Rebirths == 1 then
+            Analytics.LogFtueStep(Player, "rebirth_1")
+        elseif Rebirths == 2 then
+            Analytics.LogFtueStep(Player, "rebirth_2")
+        end
+
         -- Deploy the new rebirth soldier into the next empty unlocked lane (no-op if AutoEquip is off)
         AutoEquip(Player)
         -- Reset lanes invalidate the unlock ring's position / label

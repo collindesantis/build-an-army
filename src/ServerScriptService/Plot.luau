@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local Data = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Data"))
 local RewardLoop = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RewardLoop"))
 local SETTINGS = require(ReplicatedStorage:WaitForChild("Settings"))
+local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
 
 -- // Variables
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -237,6 +238,9 @@ function PlotManager:SetupCollectPads()
                     Debounce = true
                     RewardLoop.ClaimRewards(self.Player, LaneNum)
                     CollectCashEvent:FireClient(self.Player, LaneNum)
+                    -- Analytics: an actual pickup, not a bare touch. FTUE step 3.
+                    Analytics.MarkCollect(self.Player)
+                    Analytics.LogFtueStep(self.Player, "first_collect")
                     task.wait(1)
                     Debounce = false
                 end
@@ -282,6 +286,9 @@ function PlotManager:OnLaneUnlocked(Lane: number)
                 Debounce = true
                 RewardLoop.ClaimRewards(self.Player, LaneNum)
                 CollectCashEvent:FireClient(self.Player, LaneNum)
+                -- Analytics: same hook as SetupCollectPads (this handler is a duplicate of it).
+                Analytics.MarkCollect(self.Player)
+                Analytics.LogFtueStep(self.Player, "first_collect")
                 task.wait(1)
                 Debounce = false
             end
@@ -347,6 +354,12 @@ function PlotManager:Activate(SoldierID: string)
     end
 
     self:SetSoldier("Slot" .. TargetLane, SoldierID)
+
+    -- FTUE step 2. Hooked here rather than in SetSoldier on purpose: Activate covers the
+    -- manual path AND AutoEquip, while Populate goes straight to SetSoldier — so restoring a
+    -- returning player's saved lanes on join never counts as a first activation.
+    Analytics.LogFtueStep(self.Player, "first_activate")
+
     return true, PlayerData
 end
 

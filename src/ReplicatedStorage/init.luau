@@ -49,6 +49,16 @@ SETTINGS.DEFAULT_DATA = {
     -- Task tier progress: keyed by StatKey, value = number of tiers claimed so far.
     -- Entry only created when first tier is claimed, so absence = 0 claimed.
     ["Tasks"] = {},
+    -- Analytics bookkeeping. Written only by the server; never reset by rebirth. It DOES ride
+    -- along to the client inside LoadPlayer / GetPlayerData like the rest of PlayerData, so
+    -- nothing sensitive belongs here.
+    -- FtueFired[StepKey] = true once that funnel step has been logged for this player, ever
+    -- (so the FTUE funnel counts players, not sessions). PaidCount = lifetime successful
+    -- Robux purchases, which is what makes the repeat-buyer / whale signal exact.
+    ["Analytics"] = {
+        ["FtueFired"] = {},
+        ["PaidCount"] = 0
+    },
     ["Offers"] = {
         ["StarterPackPurchased"] = false
     },

@@ -18,6 +18,7 @@ local Data = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Da
 local BoostManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("BoostManager"))
 local RateLimit = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RateLimit"))
 local TaskManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TaskManager"))
+local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
 
 -- // Variables
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -110,6 +111,9 @@ local function SpawnCrate(Player: Player)
     table.insert(State.Active, Ticket)
     print("[CrateManager] Dropped crate " .. string.sub(Ticket.Id, 1, 8) .. " for " .. Player.Name .. " (" .. #State.Active .. " active)")
     CrateSpawnEvent:FireClient(Player, Ticket.Id, Position)
+
+    -- Analytics: denominator of the crate funnel (spawned vs opened)
+    Analytics.LogCrateSpawn(Player)
 end
 
 -- Rolls a weighted entry list ({ Weight = n, ... }) and returns the winning entry
@@ -220,6 +224,7 @@ local function OnClaimCrate(Player: Player, TicketId: any)
     if not TicketIndex then
         -- Stale or forged ticket: crate already claimed, evicted, or never existed
         CrateRewardEvent:FireClient(Player, TicketId, "Invalid")
+        Analytics.LogCrateStale(Player, "invalid")
         return
     end
 
@@ -227,6 +232,11 @@ local function OnClaimCrate(Player: Player, TicketId: any)
     local Reward = RollAndGrantReward(Player)
     print("[CrateManager] " .. Player.Name .. " opened crate " .. string.sub(TicketId, 1, 8) .. ": " .. HttpService:JSONEncode(Reward))
     CrateRewardEvent:FireClient(Player, TicketId, Reward)
+
+    -- Analytics: numerator of the crate funnel. NOTE this records that the SERVER paid out —
+    -- the known client self-cancel bug in LootCrates.client can still leave the reveal panel
+    -- stuck after this point, so an "open" here is not proof the player saw their reward.
+    Analytics.LogCrateOpen(Player, Reward.Kind)
 end
 
 -- // Module functions

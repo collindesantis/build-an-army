@@ -19,6 +19,7 @@ local SETTINGS = require(ReplicatedStorage:WaitForChild("Settings"))
 local Data = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Data"))
 local BoostManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("BoostManager"))
 local RewardLoop = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RewardLoop"))
+local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
 
 -- // Variables
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -125,6 +126,7 @@ function RebirthManager.PerformRebirth(Player: Player, PickedSoldierSlot: any, P
 
     -- 6) Charge the rebirth cost
     PlayerData.leaderstats.Credits -= Cost
+    Analytics.RecordSpend(Player, Cost)
 
     -- 7) Broadcast ClearSoldier for every currently active lane so all clients drop visuals.
     --    Also notify RewardLoop's heartbeat tables via the bindable.

@@ -1,5 +1,85 @@
 # NOTES
 
+## Analytics layer — shipped 2026-07-30
+
+`src/ServerScriptService/Analytics.luau` → `ServerScriptService.Server.Analytics` (ModuleScript).
+Six native `AnalyticsService` custom events, no external infrastructure. The module header is the
+full spec; this section is the operational summary.
+
+### Reading it on a phone
+
+| Want | Where |
+|---|---|
+| **Active-session fraction** (the headline; >= 40% healthy, < 20% = "looks alive, is dead") | `session_ping` → **average value**. Value is 1/0, so the average *is* the fraction. |
+| Parked farmer vs engaged player | `session_ping` → breakdown by CustomField01: `active` (fired a remote) / `collect_only` (only pad pickups — an AFK character on a pad produces these) / `idle`. |
+| Does engagement decay in long sessions | `session_ping` → CustomField02 (elapsed bucket). |
+| % of sessions with >= 3 active minutes | `session_end` → share of rows with value >= 3. |
+| FTUE conversion per step | **Funnels page** (mirrored via `LogOnboardingFunnelStepEvent`), or `ftue_step` counts by CustomField01. |
+| Median seconds per FTUE step | `ftue_step` → CustomField02 bucket counts. Read the median off the distribution; the mean is skewed by the tail. |
+| Reward-per-hour collapse | `session_end` → CustomField02 (earn per *active* minute) split by CustomField01 (stage `r0_l3`…). |
+| Economy sink health | `session_end` → CustomField03 (spent as % of earned). |
+| Revenue by item / whales | `purchase_result` → sum of value by CustomField01 (sku); CustomField03 = `first`/`repeat`. |
+| Purchase *failures* (native analytics never shows these) | `purchase_result` → CustomField02 = `fail`. |
+| Money/data path health | `guardrail` → counts by CustomField01 (`save_fail` / `receipt_retry`) and CustomField02 (reason). Should be flat zero. |
+| Crate funnel | `crate_event` → count of CustomField01 `spawn` vs `open` vs `stale`. |
+| Did crates change the session | `crate_event` filtered to CustomField01 = `session`, **average value** (= active minutes) by CustomField02 (`opened_0` / `opened_1` / …). |
+
+Deliberately absent, per plan: like ratio, absolute CCU, average session length. Any per-SKU
+read with n < 30 is noise.
+
+### Platform constraint that reshaped the spec
+
+`AnalyticsService:LogCustomEvent(player, name, value, fields)` allows **one numeric value and
+exactly three string custom fields** (`Enum.AnalyticsCustomFieldKeys` has only CustomField01-03 —
+verified against the live API). The spec's six-number `session_end` does not fit. What was kept
+is documented in the module header; `totalMin` and the raw credit totals were dropped (totalMin
+is a presence metric the plan says to ignore, and the active fraction comes from `session_ping`).
+
+Also: **`LogCustomEvent` never throws on bad input** — a wrong field key or a 4th field is
+dropped silently. Every call is funnelled through one `LogEvent` helper for that reason. Events
+only reach the dashboard from a published place, not from Studio.
+
+### Deviations from the written spec, all deliberate
+
+- `session_ping`'s active flag is **three-valued** (`active` / `collect_only` / `idle`), not two.
+  A character parked on a collect pad re-fires its `Touched` handler every debounce as cash
+  accrues, so pad pickups alone are producible while standing still. Both still count as active
+  in `value`, but the split is what makes the fraction auditable instead of taken on faith.
+- `ftue_step` timing is **lifetime seconds played**, not seconds-since-join, so a funnel spanning
+  several sessions reads correctly. Identical for a player who does it in one sitting.
+- `first_soldier` fires on **cash** purchases only — a first soldier arriving via Robux or a crate
+  is not the free-path milestone the funnel measures.
+- `first_activate` is hooked on `PlotManager:Activate` (manual + AutoEquip), not `SetSoldier`, so
+  restoring a returning player's saved lanes on join never counts as a first activation. Note
+  AutoEquip is on by default, so in practice this step fires moments after `first_soldier`.
+- `session_end`'s `creditsEarned` is the `Stats.CreditsEarned` delta (kills + crates). Idle
+  rewards, task rewards and Robux grants are excluded on purpose, so the number reads as the
+  *active* reward rate.
+
+### Known limits
+
+- Any client can `FireServer()` on any RemoteEvent to fake activity. The plan accepts this
+  ("only spoofable by actually doing things"); firing a bare remote is in fact cheaper than
+  playing, so treat the fraction as an upper bound if the game ever attracts exploiters.
+- Sessions shorter than 60s never ping, so they land in `session_end` with 0 active minutes.
+- FTUE steps for saves that predate this module backfill with a bogus timestamp on the player's
+  next session. Filter with CustomField03 = `first_session`. Pre-launch this is only test saves.
+- `PaidCount` / `FtueFired` are written with `DontSave` and ride the next real save, so a server
+  crash can lose the most recent step or purchase flag. Chosen over a DataStore write per event.
+- `PlayerData.Analytics` replicates to the client with the rest of `PlayerData` (via `LoadPlayer`
+  / `GetPlayerData`). Nothing sensitive belongs in it.
+
+### Verification
+
+No TestEZ specs exist in this repo yet, so the logic was verified out-of-band: the module was
+run against a stubbed Roblox surface (fake `AnalyticsService`, `Data`, coroutine-driven ping
+scheduler, controllable `os.clock`) with 64 assertions covering ping accounting and flag reset,
+bucket edges, FTUE one-shot + step numbering, purchase pricing and first/repeat labelling,
+guardrail shapes, crate funnel, `session_end` math (including divide-by-zero and spend-from-prior-
+balance), `EndSession` idempotency, the shutdown snapshot fallback, and the <= 3-field /
+<= 6-name budgets. All pass. Worth re-landing as a TestEZ spec if test infrastructure ever
+arrives — the harness was scratch, not committed.
+
 ## Falling-crate (supply crate) system — place-file assets
 
 Recovered into source control 2026-07-30. Scripts live in `src/`:
@@ -92,6 +172,11 @@ before clients finish loading (it does — Init runs at server startup).
   unanswered for 6s (lag / dropped remote). The other three `CloseCrateFrame` call sites are
   invoked from other threads and are correct. Fix = capture what's needed, then cancel last
   (or `SpinThread = nil` before cancelling and let the thread return).
+  **Affects the crate telemetry:** the bug is client-display only — the server already granted
+  the reward and `crate_event` will log `open` — so `spawn`→`open` conversion stays clean, but
+  every victim silently stops opening crates for the rest of the session. That pushes them into
+  `opened_0` / low-open buckets and biases the "did crates change the session" comparison
+  DOWNWARD. Fix this before reading the crate experiment as a verdict on the feature.
 - `LOOT_CRATES.Enabled` is only honored server-side. With it false, `Init()` never creates the
   remotes and the client blocks forever on `WaitForChild("CrateSpawn")` (infinite-yield warning).
   Harmless but the kill switch is half-wired — the client never checks `Enabled`.

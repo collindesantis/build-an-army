@@ -16,6 +16,16 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Settings = require(ReplicatedStorage:WaitForChild("Settings"))
 local RewardLoop = require(ServerScriptService:WaitForChild("Server"):WaitForChild("RewardLoop"))
 
+-- Analytics is resolved lazily: Analytics requires Data at load, so a load-time require
+-- here would be a cycle. Only the save-failure paths need it, and by then it is loaded.
+local AnalyticsMgr
+local function GetAnalytics()
+    if not AnalyticsMgr then
+        AnalyticsMgr = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
+    end
+    return AnalyticsMgr
+end
+
 -- // Variables
 local DataStore = DataStoreService:GetDataStore("PlayerData_v12")
 
@@ -195,6 +205,8 @@ function Data.Set(Player: Player, PlayerData: table, DontSave: boolean?): (boole
     local Success, ErrorMessage = SaveWithRetry(Player.UserId, PlayerData)
     if not Success then
         warn("[Data] Save failed for " .. Player.Name .. ": " .. tostring(ErrorMessage))
+        -- Guardrail: a save failure after 3 bounded retries. This is the data path failing.
+        GetAnalytics().LogGuardrail("save_fail", "in_session", Player)
     end
     return Success, ErrorMessage
 end
@@ -223,6 +235,9 @@ function Data.Remove(Player: Player): (boolean, string?)
     local Success, ErrorMessage = SaveWithRetry(Player.UserId, PlayerData)
     if not Success then
         warn("[Data] Final save failed for " .. Player.Name .. ": " .. tostring(ErrorMessage))
+        -- Guardrail: the worst kind — the player's session is gone with it. Tracked separately
+        -- from in-session failures because the player-visible cost is much higher.
+        GetAnalytics().LogGuardrail("save_fail", "on_leave", Player)
     end
     return Success, ErrorMessage
 end
