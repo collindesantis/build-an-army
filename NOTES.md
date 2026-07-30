@@ -2,7 +2,7 @@
 
 ## Falling-crate (supply crate) system — place-file assets
 
-Recovered into source control 2026-07-06. Scripts live in `src/`:
+Recovered into source control 2026-07-30. Scripts live in `src/`:
 - `src/ServerScriptService/CrateManager.luau` → `ServerScriptService.Server.CrateManager` (ModuleScript)
 - `src/StarterPlayerScripts/LootCrates.client.luau` → `StarterPlayerScripts.Client.LootCrates` (LocalScript)
 - `SETTINGS.LOOT_CRATES` block → tail of `src/ReplicatedStorage/init.luau` (before `return SETTINGS`)
@@ -20,7 +20,7 @@ what matters is part offsets relative to Body.
 
 - **Body** [Part]: Size 4,3,4. Color (0.925, 0.706, 0.282) gold. Plastic. Anchored = TRUE,
   CanCollide = false. Children:
-  - 8 WeldConstraints, all Part0 = Body, Part1 = Lid, StrapA, StrapB, Beacon,
+  - 9 WeldConstraints, all Part0 = Body, Part1 = Lid, StrapA, StrapB, Beacon,
     Parachute.Canopy, and each of the 4 Parachute.Ropes
   - **Sparkle** [ParticleEmitter]: Enabled = false (client enables on landing),
     Texture rbxasset://textures/particles/sparkles_main.dds, Rate 5, Lifetime 0.8–1.4,
@@ -82,6 +82,19 @@ before clients finish loading (it does — Init runs at server startup).
 
 ### Known rough edges (reported, deliberately not fixed)
 
+- **Session-breaking, worth fixing:** the "server never answered" path in
+  `LootCrates.client.luau` (the `State.Reward == nil` branch of `StartSpin`) calls
+  `CloseCrateFrame()` from inside the spin thread itself, and `CloseCrateFrame` runs
+  `task.cancel(SpinThread)` on that same running thread. Self-cancel throws, so the prompt
+  re-arm and the "Crate didn't respond" notify never run, and `SpinState` is never cleared —
+  `OnPromptTriggered`'s `if SpinState then return end` then blocks every crate for the rest
+  of the session, with the reveal panel stuck open. Only reachable when a claim goes
+  unanswered for 6s (lag / dropped remote). The other three `CloseCrateFrame` call sites are
+  invoked from other threads and are correct. Fix = capture what's needed, then cancel last
+  (or `SpinThread = nil` before cancelling and let the thread return).
+- `LOOT_CRATES.Enabled` is only honored server-side. With it false, `Init()` never creates the
+  remotes and the client blocks forever on `WaitForChild("CrateSpawn")` (infinite-yield warning).
+  Harmless but the kill switch is half-wired — the client never checks `Enabled`.
 - `Dim` backdrop button is inert (no click-to-close).
 - `Collect` button has a duplicate UIStroke.
 - Client declares `GetPlayerDataFunction` but never calls it (dead variable).
