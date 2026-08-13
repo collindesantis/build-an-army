@@ -151,12 +151,15 @@ local function EquipWeapon(SoldierModel: Model, WeaponType: string)
     Weapon.Parent = SoldierModel
     Weapon.Name = "Weapon"
 
-    -- 2) Get parts for animation
+    -- 2) Get visible parts for animation. Muzzle locators must remain hidden.
     local PartsToRegenerate = {}
     local WeaponParts = Weapon:GetChildren()
     for _, Part in pairs(WeaponParts) do
         Part.Transparency = 1
-        table.insert(PartsToRegenerate, Part)
+        if Part.Name ~= "Fire" and Part.Name ~= "Fire1" and Part.Name ~= "Fire2"
+            and Part:GetAttribute("MaterialRole") ~= "MARKER" then
+            table.insert(PartsToRegenerate, Part)
+        end
     end
 
     -- 2) Create Motor6D joint to attach weapon to hand
@@ -170,9 +173,15 @@ local function EquipWeapon(SoldierModel: Model, WeaponType: string)
     Joint.C0 = SETTINGS["WEAPON_DATA"][WeaponType]["C0"]
     Joint.C1 = SETTINGS["WEAPON_DATA"][WeaponType]["C1"]
 
-    -- 4) Play idle animation
+    -- 4) Play idle animation. Register a sibling KeyframeSequence when present so
+    -- custom NHR idles do not require a separately uploaded animation asset.
     local Animator = SoldierModel:WaitForChild("AnimationController"):WaitForChild("Animator")
-    local IdleAnimation = SoldierModel:WaitForChild("Animations"):WaitForChild(WeaponType .. "Idle")
+    local Animations = SoldierModel:WaitForChild("Animations")
+    local IdleAnimation = Animations:WaitForChild(WeaponType .. "Idle")
+    local IdleSequence = Animations:FindFirstChild(WeaponType .. "IdleSeq")
+    if IdleSequence and IdleSequence:IsA("KeyframeSequence") then
+        IdleAnimation.AnimationId = game:GetService("KeyframeSequenceProvider"):RegisterKeyframeSequence(IdleSequence)
+    end
     local Track = Animator:LoadAnimation(IdleAnimation)
     Track:Play()
 
@@ -734,7 +743,12 @@ function PlotVisualizer.SetSoldier(Player: Player, SlotNumber: string, SoldierID
     local Spawns = Plot:WaitForChild("Spawns", 10)
     local SpawnAnchor = Spawns and Spawns:WaitForChild("SoldierSpawn" .. LaneNum, 5)
     if SpawnAnchor then
-        SoldierModel:PivotTo(SpawnAnchor.CFrame * CFrame.Angles(0, math.rad(0), 0) + Vector3.new(0, 1.4, 0))
+        if SoldierData.Type == "Marksman" then
+            -- Prone: lie on the pad facing the target. Idle sequence poses arms/head.
+            SoldierModel:PivotTo(SpawnAnchor.CFrame * CFrame.Angles(math.rad(-90), 0, 0) + Vector3.new(0, 0.4, 0))
+        else
+            SoldierModel:PivotTo(SpawnAnchor.CFrame * CFrame.Angles(0, math.rad(0), 0) + Vector3.new(0, 1.4, 0))
+        end
     else
         warn("[PlotVisualizer] SoldierSpawn" .. LaneNum .. " not found on " .. Plot.Name)
     end

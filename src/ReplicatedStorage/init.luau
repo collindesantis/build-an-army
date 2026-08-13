@@ -193,9 +193,34 @@ SETTINGS.SOLDIER_DATA = {
         }
     },
 
+    ["Marksman"] = {
+        ["Tier"] = 1,
+        ["Model"] = "Marksman",
+        ["Price"] = 80,
+        ["RobuxPrice"] = 6,
+        ["RobuxProductId"] = 0,
+        ["Rarity"] = 1.0,
+        ["Image"] = PLACEHOLDER_IMAGE,
+        ["Color"] = Color3.fromRGB(110, 95, 55),
+        ["ShopColor"] = Color3.fromRGB(168, 142, 78),
+        ["ShopGradient1"] = Color3.fromHex("#e8d4a0"),
+        ["ShopGradient2"] = Color3.fromHex("#8a7040"),
+        ["Weapon"] = "BoltAction",
+        ["SellValue"] = 40,
+        ["Special"] = false,
+        ["Description"] = "Bolt-action field rifle. Slow, accurate, hits hard.",
+        ["WeaponType"] = "Automatic",
+        ["WeaponInfo"] = {
+            ["FireRate"] = 1.8,
+            ["Damage"] = 18,
+            ["BulletSpeed"] = 160,
+            ["SpreadIntensity"] = 0.4
+        }
+    },
+
     ["Sniper"] = {
         ["Tier"] = 1,
-        ["Model"] = PLACEHOLDER_MODEL,
+        ["Model"] = "Sniper", -- Tier-2 Kimi visual wave: recolored Grunt clone
         ["Price"] = 1000,
         ["RobuxPrice"] = 12,
         ["RobuxProductId"] = 3571890882,
@@ -205,7 +230,7 @@ SETTINGS.SOLDIER_DATA = {
         ["ShopColor"] = T1_SHOP_COLOR,
         ["ShopGradient1"] = T1_GRADIENT_1,
         ["ShopGradient2"] = T1_GRADIENT_2,
-        ["Weapon"] = "M4", -- TODO: replace with real sniper model
+        ["Weapon"] = "T2SniperRifle",
         ["SellValue"] = 500,
         ["Special"] = false,
         ["Description"] = "High damage, slow cycle",
@@ -230,9 +255,9 @@ SETTINGS.SOLDIER_DATA = {
         ["ShopColor"] = T1_SHOP_COLOR,
         ["ShopGradient1"] = T1_GRADIENT_1,
         ["ShopGradient2"] = T1_GRADIENT_2,
-        -- WeaponType "Dual" fires from Fire1/Fire2, which only DualM4 has. Leaving this as
-        -- "M4" made every Dualie shot hang on WaitForChild("Fire1") in PlotVisualizer.
-        ["Weapon"] = "DualM4",
+        -- WeaponType "Dual" fires from Fire1/Fire2. Tier-2 Kimi wave binds the
+        -- purpose-built T2DualPistols model, which has Fire1/Fire2 muzzle markers.
+        ["Weapon"] = "T2DualPistols",
         ["SellValue"] = 550,
         ["Special"] = false,
         ["Description"] = "Fast dual fire",
@@ -248,7 +273,7 @@ SETTINGS.SOLDIER_DATA = {
 
     ["Spray 'n Pray"] = {
         ["Tier"] = 1,
-        ["Model"] = PLACEHOLDER_MODEL,
+        ["Model"] = "SprayNPray", -- Tier-2 Kimi visual wave: recolored Heavy clone
         ["Price"] = 1200,
         ["RobuxPrice"] = 15,
         ["RobuxProductId"] = 3571890996,
@@ -258,7 +283,7 @@ SETTINGS.SOLDIER_DATA = {
         ["ShopColor"] = T1_SHOP_COLOR,
         ["ShopGradient1"] = T1_GRADIENT_1,
         ["ShopGradient2"] = T1_GRADIENT_2,
-        ["Weapon"] = "M4", -- TODO: replace with real spray model
+        ["Weapon"] = "T2SMG",
         ["SellValue"] = 600,
         ["Special"] = false,
         ["Description"] = "3-round burst",
@@ -581,7 +606,7 @@ SETTINGS.SOLDIER_DATA = {
 
 -- Standard shop order (cash-purchasable soldiers, low tier to high)
 SETTINGS.SHOP_ORDER = {
-    "Grunt", "Shotgunner", "Heavy", "Sniper", "Dualie", "Spray 'n Pray",
+    "Grunt", "Shotgunner", "Heavy", "Marksman", "Sniper", "Dualie", "Spray 'n Pray",
     "Pirate", "Bandit", "Raider",
     "Vector", "One Shot", "Akimbo"
 }
@@ -603,6 +628,7 @@ SETTINGS.RATING_ORDER = {
     "One Shot",      -- 15.00 DPS
     "Raider",        -- 13.33 DPS
     "Dualie",        -- 10.00 DPS
+    "Marksman",      -- 10.00 DPS (18 / 1.8)
     "Spray 'n Pray", -- 8.57 DPS
     "Sniper",        -- 8.33 DPS
     "Shotgunner",    -- 8.33 DPS
@@ -631,6 +657,27 @@ SETTINGS.WEAPON_DATA = {
     ["Pump"] = {
         ["C0"] = CFrame.new(1.163, -2.376, -4.896) * CFrame.Angles(0, math.rad(-90), 0),
         ["C1"] = CFrame.new(0, 0, 0)
+    },
+    -- M4 NHR convention (C0 -90 X) plus Handle-axis remap: our muzzle is +X, M4 muzzle is -Z.
+    ["BoltAction"] = {
+        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
+        -- Ry(-90) maps our Handle +X muzzle onto M4 -Z. Rx(+90) rolls sights to world/character up
+        -- (90 deg clockwise if looking into the muzzle).
+        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+    },
+    -- Tier-2 Kimi weapons. Same muzzle-+X convention as BoltAction, so they start from the
+    -- proven BoltAction pair; per-weapon C1 translation tuned visually (see production/tier2-kimi).
+    ["T2SniperRifle"] = {
+        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
+        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+    },
+    ["T2DualPistols"] = {
+        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
+        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+    },
+    ["T2SMG"] = {
+        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
+        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
     }
 }
 

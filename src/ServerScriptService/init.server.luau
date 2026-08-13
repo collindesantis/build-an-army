@@ -21,6 +21,11 @@ local RateLimit = require(ServerScriptService:WaitForChild("Server"):WaitForChil
 local TaskManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("TaskManager"))
 local CrateManager = require(ServerScriptService:WaitForChild("Server"):WaitForChild("CrateManager"))
 local Analytics = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Analytics"))
+local AssetBootstrap = require(ServerScriptService:WaitForChild("Server"):WaitForChild("AssetBootstrap"))
+
+-- Tier-2 (Kimi wave) runtime assets, built synchronously from Rojo-synced source
+-- definitions before any player wiring can request a soldier or weapon model.
+AssetBootstrap.InstallAll()
 
 -- // Variables
 local Plots = Workspace:WaitForChild("Plots")
