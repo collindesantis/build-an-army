@@ -30,3 +30,9 @@ Rojo requires no VS Code or foreground terminal. After Studio A's one-time
 connection to `localhost:34873`, agents control synchronized content by editing
 source while runit keeps the server alive. `default.project.json` binds loopback,
 fixes port 34873, and allows only BAA PlaceId `92977154862298`.
+
+Current animation acceptance supersedes the original Kimi fitting: Sniper uses
+the final Grok prone pose, Dualie extends both arms with independently seated
+parallel pistols, and SprayNPray keeps its two-hand carry shifted 0.9 stud toward
+visible screen-right. All three idles are local three-keyframe sequences; none
+animates a `Handle`, and SprayNPray's cloned rig has no ammo belt.

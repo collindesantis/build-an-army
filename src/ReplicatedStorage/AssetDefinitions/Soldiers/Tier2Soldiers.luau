@@ -72,12 +72,6 @@ local M4_RIGHT_ARM = CFrame.new(
 	0.011404, 0.046145, -0.998870,
 	-0.000569, 0.998935, 0.046142
 )
-local M4_LEFT_ARM = CFrame.new(
-	0.821533, -0.168534, -0.599646,
-	0.944011, -0.329847, -0.006620,
-	0.080463, 0.249651, -0.964987,
-	0.319950, 0.910426, 0.262214
-)
 local M4_RIGHT_LEG = CFrame.new(0.040708, 0.076603, 0) * CFrame.Angles(0, 0, math.rad(5))
 local M4_LEFT_LEG = CFrame.new(0.005492, 0.062921, 0) * CFrame.Angles(0, 0, math.rad(-5))
 
@@ -106,10 +100,36 @@ local LMG_LEFT_LEG = CFrame.new(
 	0.124290, 0.037493, 0.991537
 )
 
-local M4_START: FramePose = {
+-- Grok's final corrected Marksman pose assumes the whole rig has already been
+-- rotated prone by PlotVisualizer. The extra left slide clears the torso.
+local SNIPER_RIGHT_ARM = CFrame.new(0.12, 0.55, 0.18)
+	* CFrame.Angles(math.rad(180), math.rad(12), math.rad(-18))
+local SNIPER_LEFT_ARM = CFrame.new(-0.60, 0.80, 0.12)
+	* CFrame.Angles(math.rad(10), math.rad(-15), math.rad(-140))
+local SNIPER_HEAD = CFrame.Angles(math.rad(90), 0, 0)
+local SNIPER_RIGHT_LEG = CFrame.Angles(math.rad(8), 0, math.rad(12))
+local SNIPER_LEFT_LEG = CFrame.Angles(math.rad(8), 0, math.rad(-12))
+
+local SNIPER_START: FramePose = {
+	Root = CFrame.identity,
+	RightArm = SNIPER_RIGHT_ARM,
+	LeftArm = SNIPER_LEFT_ARM,
+	Head = SNIPER_HEAD,
+	RightLeg = SNIPER_RIGHT_LEG,
+	LeftLeg = SNIPER_LEFT_LEG,
+}
+
+-- Mirror the proven forward-pointing M4 right arm so both pistol arms have the
+-- same extension and neither crosses the torso.
+local DUAL_LEFT_ARM = CFrame.new(0.401245, -0.107368, 0.077464,
+	0.999935, -0.000042, -0.011418,
+	-0.011404, 0.046145, -0.998870,
+	0.000569, 0.998935, 0.046142)
+
+local DUAL_START: FramePose = {
 	Root = CFrame.identity,
 	RightArm = M4_RIGHT_ARM,
-	LeftArm = M4_LEFT_ARM,
+	LeftArm = DUAL_LEFT_ARM,
 	Head = CFrame.identity,
 	RightLeg = M4_RIGHT_LEG,
 	LeftLeg = M4_LEFT_LEG,
@@ -127,24 +147,24 @@ local LMG_START: FramePose = {
 local IDLE_MOTIONS: { [string]: IdleMotion } = {
 	Sniper = {
 		Duration = 2.8,
-		Start = M4_START,
+		Start = SNIPER_START,
 		Peak = {
-			Root = CFrame.new(0, 0.025, 0) * CFrame.Angles(0, 0, math.rad(0.35)),
-			RightArm = M4_RIGHT_ARM * CFrame.Angles(math.rad(0.55), 0, 0),
-			LeftArm = M4_LEFT_ARM * CFrame.Angles(math.rad(-0.4), 0, 0),
-			Head = CFrame.Angles(math.rad(-0.3), math.rad(1.1), 0),
-			RightLeg = M4_RIGHT_LEG,
-			LeftLeg = M4_LEFT_LEG,
+			Root = CFrame.new(0, 0, 0.025),
+			RightArm = SNIPER_RIGHT_ARM * CFrame.Angles(0, math.rad(0.4), 0),
+			LeftArm = SNIPER_LEFT_ARM * CFrame.Angles(0, math.rad(-0.35), 0),
+			Head = SNIPER_HEAD * CFrame.Angles(0, math.rad(0.6), 0),
+			RightLeg = SNIPER_RIGHT_LEG,
+			LeftLeg = SNIPER_LEFT_LEG,
 		},
 	},
 	Dualie = {
 		Duration = 2.1,
-		Start = M4_START,
+		Start = DUAL_START,
 		Peak = {
 			Root = CFrame.new(0, 0.018, 0),
 			RightArm = M4_RIGHT_ARM * CFrame.Angles(math.rad(-1.1), math.rad(0.8), 0),
-			LeftArm = M4_LEFT_ARM * CFrame.Angles(math.rad(1.1), math.rad(-0.8), 0),
-			Head = CFrame.Angles(0, math.rad(-1.4), 0),
+			LeftArm = DUAL_LEFT_ARM * CFrame.Angles(math.rad(1.1), math.rad(-0.8), 0),
+			Head = CFrame.Angles(0, math.rad(0.7), 0),
 			RightLeg = M4_RIGHT_LEG * CFrame.Angles(0, 0, math.rad(0.25)),
 			LeftLeg = M4_LEFT_LEG * CFrame.Angles(0, 0, math.rad(-0.25)),
 		},

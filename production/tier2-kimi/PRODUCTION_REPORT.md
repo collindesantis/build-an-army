@@ -124,3 +124,32 @@ track durations were 2.8/2.1/1.7s; combat produced 19/19/19 pending cash with no
 runtime errors. Temporary test code and guards were removed, then all six assets were
 deleted and reconstructed twice from source with identical `56/58/55` part and
 `3/3/3` keyframe snapshots. No place save/publish or git push occurred.
+
+## 2026-08-13 user-directed animation rework (current acceptance)
+
+The first salvage fixed the attachment architecture but its poses still failed the
+user's in-game review. This section supersedes the earlier animation-pose verdicts:
+
+- Sniper now enters the same whole-rig prone spawn branch as Marksman and uses
+  Grok's final corrected prone limbs (`LeftArm` translation `-0.60,0.80,0.12`),
+  head/leg grounding, and proven BoltAction axis remap.
+- Dualie keeps the reviewed right pistol, mirrors the arm extension, and seats the
+  second assembly at the matching shoulder-width position. A naive reflected grip
+  was rejected in the pixel loop because it reversed the left muzzle; the final
+  left grip preserves the right pistol's forward orientation.
+- SprayNPray keeps its accepted two-hand orientation and moves the whole weapon
+  0.9 stud toward visible screen-right. Its rotation is unchanged.
+
+Exact source-built disposable previews passed true-front and three-quarter review;
+Sniper additionally passed top and side views. A fresh play DataModel then loaded
+all three custom tracks at `2.8/2.1/1.7` seconds. Runtime sequence poses matched the
+new source, both Dualie Motor6D handle errors were zero, no sequence contained an
+animated `Handle`, and no SprayNPray belt survived. Live edit assets rebuilt to
+`56/58/55` parts and `3/3/3` keyframes.
+
+The runtime canary exposed a stricter cache rule than the first salvage recorded:
+replacing only `Tier2Soldiers` is insufficient if an already-required
+`AssetBootstrap` closure still holds the old module table. Both ModuleScript
+identities must be atomically refreshed from byte-exact repository source before
+retesting. This was a Studio cache recovery only; no place save/publish or git push
+occurred.

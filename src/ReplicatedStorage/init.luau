@@ -665,17 +665,15 @@ SETTINGS.WEAPON_DATA = {
         -- (90 deg clockwise if looking into the muzzle).
         ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
     },
-    -- Tier-2 salvage grips. Each was solved against its own first custom-idle pose
-    -- and reviewed from the true front viewport; C1 stays identity so the weapon
-    -- definitions' Handle basis remains the single source of orientation.
+    -- Tier-2 grips solved against their first custom-idle poses and reviewed from
+    -- the true front viewport. Sniper reuses the proven BoltAction axis remap;
+    -- Dualie and SMG keep their authored Handle basis through identity C1 values.
     ["T2SniperRifle"] = {
-        ["C0"] = CFrame.new(
-            -0.699939, -0.333176, 0.102100,
-            0.000528, 0.011455, 0.999934,
-            -0.998939, 0.046059, 0,
-            -0.046056, -0.998873, 0.011467
-        ),
-        ["C1"] = CFrame.identity
+        -- Same +X-muzzle convention and prone arm solution as Grok's BoltAction.
+        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
+        ["C1"] = CFrame.Angles(math.rad(90), 0, 0)
+            * CFrame.Angles(0, math.rad(-90), 0)
+            * CFrame.new(0, -0.062, -0.489)
     },
     ["T2DualPistols"] = {
         ["C0"] = CFrame.new(
@@ -685,17 +683,21 @@ SETTINGS.WEAPON_DATA = {
             -0.046056, -0.998873, 0.011467
         ),
         ["C1"] = CFrame.identity,
+        -- Mirrored hand position with the right pistol's forward muzzle direction.
+        -- A pure C0 reflection reverses +X and makes the left pistol point backward.
         ["C0Left"] = CFrame.new(
-            -0.126388, 0.431496, 0.428986,
-            -0.320045, 0.080470, 0.943979,
-            -0.910411, 0.249583, -0.329940,
-            -0.262151, -0.965004, -0.006617
+            0.354544, -0.351585, 0.505647,
+            -0.000608, -0.011353, 0.999936,
+            -0.998939, 0.046059, -0.000084,
+            -0.046056, -0.998875, -0.011369
         ),
         ["C1Left"] = CFrame.identity
     },
     ["T2SMG"] = {
+        -- 0.9 stud toward screen-right in the true-front (+Z-looking) review;
+        -- rotation is deliberately unchanged from the accepted two-hand carry.
         ["C0"] = CFrame.new(
-            -0.998463, -0.973854, 0.506063,
+            -1.898462, -0.973854, 0.506063,
             0, 0, 1,
             -0.999202, 0.039953, 0,
             -0.039953, -0.999202, 0

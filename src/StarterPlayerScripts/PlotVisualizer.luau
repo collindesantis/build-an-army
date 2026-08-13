@@ -757,7 +757,7 @@ function PlotVisualizer.SetSoldier(Player: Player, SlotNumber: string, SoldierID
     local Spawns = Plot:WaitForChild("Spawns", 10)
     local SpawnAnchor = Spawns and Spawns:WaitForChild("SoldierSpawn" .. LaneNum, 5)
     if SpawnAnchor then
-        if SoldierData.Type == "Marksman" then
+        if SoldierData.Type == "Marksman" or SoldierData.Type == "Sniper" then
             -- Prone: lie on the pad facing the target. Idle sequence poses arms/head.
             SoldierModel:PivotTo(SpawnAnchor.CFrame * CFrame.Angles(math.rad(-90), 0, 0) + Vector3.new(0, 0.4, 0))
         else
