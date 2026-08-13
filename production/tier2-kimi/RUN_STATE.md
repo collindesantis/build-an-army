@@ -66,3 +66,32 @@ Update this file before changing phases.
   AGENTS.md, default.project.json, deploy/ (pre-existing Rojo-parity work, preserved).
 - Open defects/blockers: none. Visibility blocker resolved externally.
 - Next exact action: none — run complete. See PRODUCTION_REPORT.md.
+
+## 2026-08-13 — Codex salvage after user visual rejection
+
+User review overruled the earlier PASS: all three weapons were visibly misoriented,
+the soldiers reused legacy idle assets instead of owning animations, the dual pair
+was one rigid Handle assembly, and SprayNPray still carried Heavy's ammo belt.
+
+Salvage result:
+
+- replaced the shared BoltAction grip with three independently solved/reviewed grips;
+- split T2DualPistols into `Handle`/`LeftHandle` assemblies (28 welds each) and
+  attached `LeftHandle` to `Left Arm` through `LeftGrip`;
+- removed the old baked `LEFT_GUN_DELTA` workaround;
+- added three source-built, looping, 3-keyframe idles (Sniper 2.8s, Dualie 2.1s,
+  SprayNPray 1.7s), with no animated `Handle` Pose and no public upload;
+- removed `Belt` only from the SprayNPray clone;
+- native hidden-workspace front review passed for all three. Client runtime canary
+  then returned `PASS_ALL_3`: full-weight custom tracks, both dual grips, forward
+  muzzle dots >0.9999, invisible markers, and no belt;
+- bounded no-write combat smoke passed with pending cash 0→57, lanes 19/19/19,
+  and `errors=[]`;
+- all temporary canary/no-write source was removed. Delete/rebuild from source and
+  a second InstallAll produced the identical snapshot `56/58/55` parts and
+  `3/3/3` keyframes. Final Studio mode is `stop`; PlaceId remained 92977154862298.
+
+Rojo/plugin cache note: Settings and PlotVisualizer updated normally, but three
+already-required ModuleScripts retained stale source. Following the documented
+recovery, their instances were atomically replaced with byte-identical repository
+source after equality checks. No save or publish was performed.

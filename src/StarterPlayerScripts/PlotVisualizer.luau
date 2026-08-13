@@ -162,16 +162,30 @@ local function EquipWeapon(SoldierModel: Model, WeaponType: string)
         end
     end
 
-    -- 2) Create Motor6D joint to attach weapon to hand
+    -- 3) Attach the primary assembly to the right hand.
     local Handle = Weapon:WaitForChild("Handle")
     local Joint = Instance.new("Motor6D")
     Joint.Parent = Handle
     Joint.Part0 = SoldierModel:WaitForChild("Right Arm")
     Joint.Part1 = Handle
 
-      -- 3) Set weapon offsets from SETTINGS
-    Joint.C0 = SETTINGS["WEAPON_DATA"][WeaponType]["C0"]
-    Joint.C1 = SETTINGS["WEAPON_DATA"][WeaponType]["C1"]
+    local WeaponGrip = SETTINGS["WEAPON_DATA"][WeaponType]
+    Joint.C0 = WeaponGrip["C0"]
+    Joint.C1 = WeaponGrip["C1"]
+
+    -- Dual weapons have a genuinely independent left assembly. A second Motor6D
+    -- lets each pistol follow its own arm instead of baking a fragile world offset.
+    local LeftHandle = Weapon:FindFirstChild("LeftHandle")
+    if LeftHandle and LeftHandle:IsA("BasePart") then
+        assert(WeaponGrip["C0Left"] and WeaponGrip["C1Left"], WeaponType .. " missing left-hand grip")
+        local LeftJoint = Instance.new("Motor6D")
+        LeftJoint.Name = "LeftGrip"
+        LeftJoint.Parent = LeftHandle
+        LeftJoint.Part0 = SoldierModel:WaitForChild("Left Arm")
+        LeftJoint.Part1 = LeftHandle
+        LeftJoint.C0 = WeaponGrip["C0Left"]
+        LeftJoint.C1 = WeaponGrip["C1Left"]
+    end
 
     -- 4) Play idle animation. Register a sibling KeyframeSequence when present so
     -- custom NHR idles do not require a separately uploaded animation asset.

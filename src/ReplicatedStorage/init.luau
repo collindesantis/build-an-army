@@ -665,19 +665,42 @@ SETTINGS.WEAPON_DATA = {
         -- (90 deg clockwise if looking into the muzzle).
         ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
     },
-    -- Tier-2 Kimi weapons. Same muzzle-+X convention as BoltAction, so they start from the
-    -- proven BoltAction pair; per-weapon C1 translation tuned visually (see production/tier2-kimi).
+    -- Tier-2 salvage grips. Each was solved against its own first custom-idle pose
+    -- and reviewed from the true front viewport; C1 stays identity so the weapon
+    -- definitions' Handle basis remains the single source of orientation.
     ["T2SniperRifle"] = {
-        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
-        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+        ["C0"] = CFrame.new(
+            -0.699939, -0.333176, 0.102100,
+            0.000528, 0.011455, 0.999934,
+            -0.998939, 0.046059, 0,
+            -0.046056, -0.998873, 0.011467
+        ),
+        ["C1"] = CFrame.identity
     },
     ["T2DualPistols"] = {
-        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
-        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+        ["C0"] = CFrame.new(
+            -0.354544, -0.351601, 0.505662,
+            0.000528, 0.011455, 0.999934,
+            -0.998939, 0.046059, 0,
+            -0.046056, -0.998873, 0.011467
+        ),
+        ["C1"] = CFrame.identity,
+        ["C0Left"] = CFrame.new(
+            -0.126388, 0.431496, 0.428986,
+            -0.320045, 0.080470, 0.943979,
+            -0.910411, 0.249583, -0.329940,
+            -0.262151, -0.965004, -0.006617
+        ),
+        ["C1Left"] = CFrame.identity
     },
     ["T2SMG"] = {
-        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
-        ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
+        ["C0"] = CFrame.new(
+            -0.998463, -0.973854, 0.506063,
+            0, 0, 1,
+            -0.999202, 0.039953, 0,
+            -0.039953, -0.999202, 0
+        ),
+        ["C1"] = CFrame.identity
     }
 }
 

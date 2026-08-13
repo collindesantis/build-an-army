@@ -105,3 +105,22 @@ prior uncommitted Grok Marksman/BoltAction recovery, as noted in the commit mess
 Settings calls all six early shop soldiers Tier 1 and separately calls Pirate/Bandit/Raider
 Tier 2. This wave is *visual-production* Tier 2 (Sniper/Dualie/Spray 'n Pray). Economy
 fields were not renumbered; Pirate/Bandit/Raider untouched in every way.
+
+## 2026-08-13 salvage correction
+
+The original visual/animation acceptance above is superseded. User inspection found
+all three weapon orientations wrong, no distinct animations, and an unwanted Heavy
+ammo belt. Codex rebuilt the integration while preserving the Blender geometry:
+
+- independently reviewed C0s for rifle, dual pistols, and SMG;
+- independent left/right pistol weld trees and hand Motor6Ds;
+- three local 3-keyframe idle sequences, avoiding public animation uploads and the
+  legacy clips' animated-Handle mismatch;
+- SprayNPray belt removed at clone time.
+
+Hidden native front captures, live source/build assertions, a client runtime canary,
+and bounded no-write combat now pass. Client muzzle dots were all >0.9999; custom
+track durations were 2.8/2.1/1.7s; combat produced 19/19/19 pending cash with no
+runtime errors. Temporary test code and guards were removed, then all six assets were
+deleted and reconstructed twice from source with identical `56/58/55` part and
+`3/3/3` keyframe snapshots. No place save/publish or git push occurred.

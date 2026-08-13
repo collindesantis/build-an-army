@@ -1,7 +1,8 @@
 --!strict
--- T2DualPistols (prefix T2DP) — deterministic native-Part rebuild.
+-- T2DualPistols (prefix T2DP) — deterministic source-backed two-hand native-Part rebuild.
 -- Normalized into Rojo source from the tier2-kimi lane-B package; variants were
--- exported already socket-mounted. Rotations identity. Handle = right pistol grip.
+-- exported already socket-mounted. Rotations identity. Handle and LeftHandle are
+-- independent assembly roots so each pistol can follow its matching hand.
 
 local Modules: { [string]: { { name: string, size: {number}, cf: {number}, color: {number}, mat: string } } } = {
 	["BASE"] = {
@@ -139,19 +140,6 @@ local Modules: { [string]: { { name: string, size: {number}, cf: {number}, color
 local FIRE1_POS = Vector3.new(2.67,0.77,-0) -- right pistol muzzle face
 local FIRE2_POS = Vector3.new(2.67,0.77,-1.2) -- left pistol muzzle face
 
--- LEFT_GUN_DELTA: rigid correction for the authored left pistol, from the external
--- visual review (Codex, 2026-08-13). The authored left pistol floated under the M4
--- idle pose; this delta yields equal 1.752-stud grip relationships and the reviewed
--- angled-akimbo pose. Applied before welding to every left-pistol part (^T2DP_L_ or
--- _L$) and to Fire2. The right pistol, Handle, Fire1, and WEAPON_DATA C0/C1 are
--- deliberately untouched.
-local LEFT_GUN_DELTA = CFrame.new(
-	1.138073, 1.002634, 0.642734,
-	0.920940, 0.323412, 0.217425,
-	-0.327541, 0.944669, -0.017809,
-	-0.211155, -0.054815, 0.975914
-)
-
 local DEFAULTS = { OPTIC = "OPTIC_L1", MAGAZINE = "MAGAZINE_L1", MUZZLE = "MUZZLE_L1", SUPPORT = "SUPPORT_L1" }
 
 local function spawnPart(r)
@@ -172,29 +160,37 @@ local function spawnPart(r)
 	return p
 end
 
+local function IsLeftAssembly(part: BasePart): boolean
+	return part.Name == "LeftHandle"
+		or part.Name == "Fire2"
+		or part.Name:match("^T2DP_L_") ~= nil
+		or part.Name:match("_L$") ~= nil
+end
+
 local function build(moduleNames: { string }): Model
 	local model = Instance.new("Model")
 	model.Name = "T2DualPistols"
 	local handle: BasePart? = nil
+	local leftHandle: BasePart? = nil
 	local parts: { BasePart } = {}
 	for _, mod in moduleNames do
 		for _, r in Modules[mod] do
 			local p = spawnPart(r)
-			if r.name:match("^T2DP_L_") or r.name:match("_L$") then
-				p.CFrame = LEFT_GUN_DELTA * p.CFrame
-			end
+			if r.name == "T2DP_L_GripUpper" then p.Name = "LeftHandle" end
 			p:SetAttribute("Module", mod)
 			p.Parent = model
 			if r.name == "Handle" then handle = p end
+			if p.Name == "LeftHandle" then leftHandle = p end
 			table.insert(parts, p)
 		end
 	end
 	assert(handle, "T2DualPistols: Handle missing")
-	local function marker(name, pos, xf)
+	assert(leftHandle, "T2DualPistols: LeftHandle missing")
+	local function marker(name, pos)
 		local f = Instance.new("Part")
 		f.Name = name
 		f.Size = Vector3.new(0.05, 0.05, 0.05)
-		f.CFrame = xf and (xf * CFrame.new(pos)) or CFrame.new(pos)
+		f.CFrame = CFrame.new(pos)
 		f.Transparency = 1
 		f.Anchored = false
 		f.CanCollide = false
@@ -207,14 +203,15 @@ local function build(moduleNames: { string }): Model
 		table.insert(parts, f)
 	end
 	marker("Fire1", FIRE1_POS)
-	marker("Fire2", FIRE2_POS, LEFT_GUN_DELTA)
+	marker("Fire2", FIRE2_POS)
 	model.PrimaryPart = handle
 	for _, p in parts do
-		if p ~= handle then
+		local root = if IsLeftAssembly(p) then leftHandle else handle
+		if p ~= root then
 			local w = Instance.new("WeldConstraint")
-			w.Part0 = handle
+			w.Part0 = root
 			w.Part1 = p
-			w.Parent = handle
+			w.Parent = root
 		end
 	end
 	return model
@@ -244,10 +241,9 @@ return {
 		TotalVisible = 104,
 		TotalTriangles = 1248,
 		DefaultParts = 58,
-		DefaultSize = Vector3.new(2.99, 2.16, 1.84), -- pre-delta authored bounds
-		LeftGunDelta = true, -- external-review akimbo correction applied at build
+		DefaultSize = Vector3.new(2.99, 2.16, 1.84),
+		AssemblyRoots = 2,
 		MaxMountErrorStuds = 0,
 		Defaults = DEFAULTS,
 	},
 }
-
