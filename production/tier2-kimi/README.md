@@ -31,8 +31,11 @@ connection to `localhost:34873`, agents control synchronized content by editing
 source while runit keeps the server alive. `default.project.json` binds loopback,
 fixes port 34873, and allows only BAA PlaceId `92977154862298`.
 
-Current animation acceptance supersedes the original Kimi fitting: Sniper uses
-the final Grok prone pose, Dualie extends both arms with independently seated
-parallel pistols, and SprayNPray keeps its two-hand carry shifted 0.9 stud toward
-visible screen-right. All three idles are local three-keyframe sequences; none
-animates a `Handle`, and SprayNPray's cloned rig has no ammo belt.
+Current animation acceptance supersedes both the original Kimi fitting and the
+rejected Grok-pose transfer: Sniper uses a compact T2-specific prone hold and its
+rifle's own upright/downrange Handle basis, Dualie moves both arms/pistols forward
+0.35 stud, and SprayNPray seats the unchanged-orientation SMG in hand-local space.
+All three idles are local three-keyframe sequences; none animates a `Handle`, and
+SprayNPray's cloned rig has no ammo belt. The final gate passed through native
+captures of the real PlotVisualizer client path; disposable source-built previews
+remain intermediate evidence only.

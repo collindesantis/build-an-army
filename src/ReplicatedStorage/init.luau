@@ -665,15 +665,18 @@ SETTINGS.WEAPON_DATA = {
         -- (90 deg clockwise if looking into the muzzle).
         ["C1"] = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.062, -0.489)
     },
-    -- Tier-2 grips solved against their first custom-idle poses and reviewed from
-    -- the true front viewport. Sniper reuses the proven BoltAction axis remap;
-    -- Dualie and SMG keep their authored Handle basis through identity C1 values.
+    -- Tier-2 grips are solved in each weapon hand's local space. Animations own
+    -- the limbs; these Motor6D transforms keep each Handle seated in its hand.
     ["T2SniperRifle"] = {
-        -- Same +X-muzzle convention and prone arm solution as Grok's BoltAction.
-        ["C0"] = CFrame.new(-0.697, -2.093, 0.167) * CFrame.Angles(math.rad(-90), 0, 0),
-        ["C1"] = CFrame.Angles(math.rad(90), 0, 0)
-            * CFrame.Angles(0, math.rad(-90), 0)
-            * CFrame.new(0, -0.062, -0.489)
+        -- Handle is at the compact right arm's forward endpoint. The authored
+        -- +X muzzle points downrange and authored +Y keeps the sights upright.
+        ["C0"] = CFrame.new(
+            -0.018675, 0.988257, 0,
+            0.173648, 0, 0.984808,
+            0.984808, 0, -0.173648,
+            0, 1, 0
+        ),
+        ["C1"] = CFrame.identity
     },
     ["T2DualPistols"] = {
         ["C0"] = CFrame.new(
@@ -694,10 +697,9 @@ SETTINGS.WEAPON_DATA = {
         ["C1Left"] = CFrame.identity
     },
     ["T2SMG"] = {
-        -- 0.9 stud toward screen-right in the true-front (+Z-looking) review;
-        -- rotation is deliberately unchanged from the accepted two-hand carry.
+        -- Inner/lower/front right-hand seat; retain the accepted weapon rotation.
         ["C0"] = CFrame.new(
-            -1.898462, -0.973854, 0.506063,
+            -0.350000, -0.973854, 0.506063,
             0, 0, 1,
             -0.999202, 0.039953, 0,
             -0.039953, -0.999202, 0

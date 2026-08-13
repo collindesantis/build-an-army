@@ -65,7 +65,9 @@ Update this file before changing phases.
 - Last known-good checkpoint: commit 458aa45 on main (ahead 8). Remaining dirty as found:
   AGENTS.md, default.project.json, deploy/ (pre-existing Rojo-parity work, preserved).
 - Open defects/blockers: none. Visibility blocker resolved externally.
-- Next exact action: none — run complete. See PRODUCTION_REPORT.md.
+- Next exact action: none for this correction. Real PlotVisualizer gameplay pixels
+  passed for all three. See PRODUCTION_REPORT.md. Never call a disposable preview
+  a final visual PASS.
 
 ## 2026-08-13 — Codex salvage after user visual rejection
 

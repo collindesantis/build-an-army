@@ -125,10 +125,11 @@ runtime errors. Temporary test code and guards were removed, then all six assets
 deleted and reconstructed twice from source with identical `56/58/55` part and
 `3/3/3` keyframe snapshots. No place save/publish or git push occurred.
 
-## 2026-08-13 user-directed animation rework (current acceptance)
+## 2026-08-13 user-directed animation rework (rejected)
 
 The first salvage fixed the attachment architecture but its poses still failed the
-user's in-game review. This section supersedes the earlier animation-pose verdicts:
+user's in-game review. The following verdict was later rejected because its final
+pixel review used disposable source-built clones, not the real plot presentation:
 
 - Sniper now enters the same whole-rig prone spawn branch as Marksman and uses
   Grok's final corrected prone limbs (`LeftArm` translation `-0.60,0.80,0.12`),
@@ -153,3 +154,27 @@ replacing only `Tier2Soldiers` is insufficient if an already-required
 identities must be atomically refreshed from byte-exact repository source before
 retesting. This was a Studio cache recovery only; no place save/publish or git push
 occurred.
+
+## 2026-08-13 gameplay-frame correction (current acceptance)
+
+User gameplay frames `1786658640_grim.png` and `1786658649_grim.png` overruled the
+disposable-preview PASS above. The Sniper's arms were visibly splayed away from
+the rifle, and SprayNPray's SMG was offset away from the right hand. The corrected
+source now:
+
+- uses a T2-specific compact prone Sniper pose with arms converging on the rifle;
+- binds the T2 rifle with its own upright/downrange Handle basis rather than the
+  unrelated BoltAction roll;
+- moves both Dualie arms and their attached pistol assemblies forward 0.35 stud;
+- keeps the accepted SMG rotation but seats its Handle in hand-local space
+  (`C0.X = -0.35`, replacing the rejected screen-space `-1.898462`).
+
+The candidate ModuleScript compiled via a fresh Studio `require`. Source-built
+previews were used only as an intermediate transform check. Final native captures
+then ran through the actual client path (`PlotAssignment` + `SetSoldier` ->
+`PlotVisualizer.SetSoldier` -> `EquipWeapon` -> live KeyframeSequence): Sniper is
+compact around an upright/downrange rifle, Dualie's forward pistols remain parallel,
+and SprayNPray's SMG sits between the hands without changing its accepted rotation.
+The play viewport was captured while Studio remained hidden by passing the client's
+temporary capture ID back to the Studio plugin after play stopped; no focus change,
+place save, or publish occurred.
