@@ -312,12 +312,20 @@ local function AnimateBullet(PlayerName, SoldierID, SoldierData, TargetSlot)
         end
         return Duration
     elseif WeaponType == "Dual" then
-        -- Dual fires from alternating fire points
+        -- Dualie / T2DualPistols fire from Fire1/Fire2. Akimbo and Shadow Ops are still
+        -- Dual + M4, which only has Fire — WaitForChild("Fire1") hung this thread forever.
         local FirePointIndex = SoldierData.FirePointIndex or 1
-        local FirePointName = "Fire" .. FirePointIndex
-        local FirePoint = SoldierModel:WaitForChild("Weapon"):WaitForChild(FirePointName).CFrame
+        local WeaponModel = SoldierModel:FindFirstChild("Weapon")
+        if not WeaponModel then
+            return 0
+        end
+        local FirePart = WeaponModel:FindFirstChild("Fire" .. FirePointIndex)
+            or WeaponModel:FindFirstChild("Fire")
+        if not FirePart then
+            return 0
+        end
         local SpreadIntensity = WeaponInfo["SpreadIntensity"] or 1
-        return AnimateSingleBullet(FirePoint, TargetPosition, Distance, BulletSpeed, SoldierCFrame, SpreadIntensity)
+        return AnimateSingleBullet(FirePart.CFrame, TargetPosition, Distance, BulletSpeed, SoldierCFrame, SpreadIntensity)
     else
         -- Automatic and Burst fire single bullets (burst handled server-side in RewardLoop.luau)
         local FirePoint = SoldierModel:WaitForChild("Weapon"):WaitForChild("Fire").CFrame
